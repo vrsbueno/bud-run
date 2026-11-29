@@ -2,6 +2,391 @@
 // Integrates with Intervals.icu to fetch readiness, workouts, recent activities (last week + current week),
 // monthly/weekly volumes (Mon-Sun with 01/11 in Oct and 30/11 rolled to Dec), 6-month historical volume, and PRs.
 
+export const DECEMBER_2026_FALLBACK = [
+  {
+    name: "Rodagem 6k Leve",
+    start_date_local: "2026-11-30T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2160,
+    description: "Rodagem\n- Rodagem 6km"
+  },
+  {
+    name: "2k Aquec + 4k Leve",
+    start_date_local: "2026-12-01T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2160,
+    description: "Obs: Fazer educativos após o aquecimento.\n\nWarmup\n- Aquecimento 2km\n\nRodagem\n- Rodagem 4km"
+  },
+  {
+    name: "100m/100m (20 voltas)",
+    start_date_local: "2026-12-03T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2160,
+    description: "Warmup\n- Aquecimento 2km\n\n20x\n- Forte 100mtr\n- Trote leve 100mtr"
+  },
+  {
+    name: "Prova 7km",
+    start_date_local: "2026-12-06T07:00:00",
+    type: "Run",
+    distance: 7000,
+    moving_time: 2340,
+    description: "Prova\n- Prova 7km"
+  },
+  {
+    name: "Rodagem 6k Leve",
+    start_date_local: "2026-12-07T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2160,
+    description: "Rodagem\n- Rodagem 6km"
+  },
+  {
+    name: "2k Aquec + 4k Progressivo",
+    start_date_local: "2026-12-08T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2100,
+    description: "Obs: Fazer educativos após o aquecimento.\n\nWarmup\n- Aquecimento 2km\n\nProgressivo\n- Progressivo 4km"
+  },
+  {
+    name: "2k Aquec + 15' Rampa 200m + 3k Leve",
+    start_date_local: "2026-12-10T06:30:00",
+    type: "Run",
+    distance: 7000,
+    moving_time: 2700,
+    description: "Obs: Fazer educativos de rampa e tiros de 200m em rampa durante 15'.\n\nWarmup\n- Aquecimento 2km\n\nRampa\n- Rampa 200m 15m\n\nRodagem\n- Rodagem 3km"
+  },
+  {
+    name: "Longão 15km",
+    start_date_local: "2026-12-12T06:30:00",
+    type: "Run",
+    distance: 15000,
+    moving_time: 5400,
+    description: "Longão\n- Longão 15km"
+  },
+  {
+    name: "Rodagem 6k Leve",
+    start_date_local: "2026-12-14T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2160,
+    description: "Rodagem\n- Rodagem 6km"
+  },
+  {
+    name: "2k Aquec + 5k Leve",
+    start_date_local: "2026-12-15T06:30:00",
+    type: "Run",
+    distance: 7000,
+    moving_time: 2520,
+    description: "Obs: Fazer educativos após o aquecimento.\n\nWarmup\n- Aquecimento 2km\n\nRodagem\n- Rodagem 5km"
+  },
+  {
+    name: "2k Aquec + 20' Rampa 200m + 2x2k (rec 3')",
+    start_date_local: "2026-12-17T06:30:00",
+    type: "Run",
+    distance: 8500,
+    moving_time: 3300,
+    description: "Obs: Fazer educativos de rampa e tiros de 200m em rampa durante 20'.\n\nWarmup\n- Aquecimento 2km\n\nRampa\n- Rampa 200m 20m\n\n2x\n- Tiro 2km\n- Recuperação 3m"
+  },
+  {
+    name: "Longão 18km",
+    start_date_local: "2026-12-19T06:30:00",
+    type: "Run",
+    distance: 18000,
+    moving_time: 6480,
+    description: "Longão\n- Longão 18km"
+  },
+  {
+    name: "Rodagem 6k Leve",
+    start_date_local: "2026-12-21T06:30:00",
+    type: "Run",
+    distance: 6000,
+    moving_time: 2160,
+    description: "Rodagem\n- Rodagem 6km"
+  },
+  {
+    name: "2k Aquec + 5k Progressivo",
+    start_date_local: "2026-12-22T06:30:00",
+    type: "Run",
+    distance: 7000,
+    moving_time: 2460,
+    description: "Obs: Fazer educativos após o aquecimento.\n\nWarmup\n- Aquecimento 2km\n\nProgressivo\n- Progressivo 5km"
+  },
+  {
+    name: "2k Aquec + 15' Rampa 200m + 3k Leve",
+    start_date_local: "2026-12-24T06:30:00",
+    type: "Run",
+    distance: 7000,
+    moving_time: 2700,
+    description: "Obs: Fazer educativos de rampa e tiros de 200m em rampa durante 15'.\n\nWarmup\n- Aquecimento 2km\n\nRampa\n- Rampa 200m 15m\n\nRodagem\n- Rodagem 3km"
+  },
+  {
+    name: "Longão 12km",
+    start_date_local: "2026-12-26T06:30:00",
+    type: "Run",
+    distance: 12000,
+    moving_time: 4320,
+    description: "Longão\n- Longão 12km"
+  },
+  {
+    name: "Rodagem 4k Leve",
+    start_date_local: "2026-12-28T06:30:00",
+    type: "Run",
+    distance: 4000,
+    moving_time: 1440,
+    description: "Rodagem\n- Rodagem 4km"
+  },
+  {
+    name: "100m/100m (16 voltas)",
+    start_date_local: "2026-12-29T06:30:00",
+    type: "Run",
+    distance: 5200,
+    moving_time: 1920,
+    description: "Warmup\n- Aquecimento 2km\n\n16x\n- Forte 100mtr\n- Trote leve 100mtr"
+  },
+  {
+    name: "Prova 10km",
+    start_date_local: "2026-12-31T07:00:00",
+    type: "Run",
+    distance: 10000,
+    moving_time: 3300,
+    description: "Prova\n- Prova 10km"
+  }
+];
+
+export const SHOE_COLLECTION_RULES = [
+  { name: "Superblast 2", rule: "Longões acima de 12 km e qualquer treino" },
+  { name: "Megablast", rule: "SOMENTE provas acima de 10 km" },
+  { name: "Nimbus 28", rule: "Regenerativos de segunda-feira e qualquer treino" },
+  { name: "Corre 3 Grafeno", rule: "Provas até 10 km e qualquer treino" },
+  { name: "Novablast 5 Verde", rule: "Longões até 12 km e qualquer treino" },
+  { name: "Novablast 5 Preto", rule: "Qualquer treino da semana (não usar em longões)" }
+];
+
+function extractDistKm(ev) {
+  if (ev.distance && ev.distance > 0) return +(ev.distance / 1000).toFixed(1);
+  const m = (ev.name || "").match(/(\d+(?:[.,]\d+)?)\s*k/i);
+  return m ? parseFloat(m[1].replace(",", ".")) : 6;
+}
+
+export function buildWeeklyShoeRotation(weekEvents, weekStartISO, weekEndISO, todayStr, isNextWeek = false) {
+  const pad = (n) => n.toString().padStart(2, "0");
+  const fmtDM = (iso) => {
+    const p = iso.split("-");
+    return `${p[2]}/${p[1]}`;
+  };
+  const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+  const runs = (Array.isArray(weekEvents) ? weekEvents : [])
+    .filter((e) => {
+      const dStr = (e.start_date_local || "").split("T")[0];
+      return dStr >= weekStartISO && dStr <= weekEndISO;
+    })
+    .sort((a, b) => (a.start_date_local || "").localeCompare(b.start_date_local || ""));
+
+  // Deduplicate by date (prefer first workout of date)
+  const uniqueByDate = [];
+  const seenDates = new Set();
+  for (const ev of runs) {
+    const dStr = ev.start_date_local.split("T")[0];
+    if (seenDates.has(dStr)) continue;
+    seenDates.add(dStr);
+    const dt = new Date(`${dStr}T12:00:00`);
+    const dow = dt.getDay();
+    const name = ev.name || "Treino";
+    const distKm = extractDistKm(ev);
+    const isRace = /prova|corrida\s*\d|race|meia maratona|28 praias/i.test(name);
+    const isLong = !isRace && /long[aã]o|longo/i.test(name);
+    const isMondayRegen = dow === 1 && !isRace && !isLong;
+    const isQuality = !isRace && !isLong && /100m|100\/100|rampa|interval|tiro|fartlek|progressiv|ritmo|teste|pir[aâ]mide/i.test(name);
+
+    uniqueByDate.push({
+      dateISO: dStr,
+      dateBR: fmtDM(dStr),
+      dayShort: dayNames[dow],
+      dow,
+      name,
+      distKm,
+      isRace,
+      isLong,
+      isMondayRegen,
+      isQuality,
+      shoe: null,
+      reason: ""
+    });
+  }
+
+  // Week parity for alternating easy run preferences (Preto vs Verde)
+  const startDt = new Date(`${weekStartISO}T12:00:00`);
+  const weekParity = Math.floor(startDt.getTime() / (7 * 24 * 60 * 60 * 1000)) % 2;
+
+  const used = new Set();
+  const pickFirstFree = (candidates, item) => {
+    for (const c of candidates) {
+      if (used.has(c)) continue;
+      if (c === "Novablast 5 Preto" && item.isLong) continue;
+      if (c === "Megablast" && !(item.isRace && item.distKm > 10)) continue;
+      used.add(c);
+      return c;
+    }
+    return candidates[0];
+  };
+
+  // Priority 1: Races > 10km -> Megablast (EXCLUSIVE)
+  for (const it of uniqueByDate) {
+    if (it.isRace && it.distKm > 10) {
+      it.shoe = "Megablast";
+      it.reason = `Prova > 10 km (${it.distKm} km) — uso exclusivo`;
+      used.add("Megablast");
+    }
+  }
+
+  // Priority 2: Races <= 10km -> Corre 3 Grafeno
+  for (const it of uniqueByDate) {
+    if (!it.shoe && it.isRace && it.distKm <= 10) {
+      it.shoe = pickFirstFree(["Corre 3 Grafeno", "Superblast 2", "Novablast 5 Verde"], it);
+      it.reason = `Prova até 10 km (${it.distKm} km)`;
+    }
+  }
+
+  // Priority 3: Long runs > 12km -> Superblast 2
+  for (const it of uniqueByDate) {
+    if (!it.shoe && it.isLong && it.distKm > 12) {
+      it.shoe = pickFirstFree(["Superblast 2", "Novablast 5 Verde", "Nimbus 28"], it);
+      it.reason = `Longão > 12 km (${it.distKm} km)`;
+    }
+  }
+
+  // Priority 4: Long runs <= 12km -> Novablast 5 Verde (never Preto)
+  for (const it of uniqueByDate) {
+    if (!it.shoe && it.isLong && it.distKm <= 12) {
+      it.shoe = pickFirstFree(["Novablast 5 Verde", "Superblast 2", "Nimbus 28", "Corre 3 Grafeno"], it);
+      it.reason = `Longão até 12 km (${it.distKm} km)`;
+    }
+  }
+
+  // Priority 5: Monday regeneratives -> Nimbus 28
+  for (const it of uniqueByDate) {
+    if (!it.shoe && it.isMondayRegen) {
+      it.shoe = pickFirstFree(["Nimbus 28", "Novablast 5 Preto", "Novablast 5 Verde", "Superblast 2"], it);
+      it.reason = "Regenerativo de segunda-feira";
+    }
+  }
+
+  // Priority 6: Quality sessions (tiros/rampa/progressivo/fartlek/ritmo)
+  for (const it of uniqueByDate) {
+    if (!it.shoe && it.isQuality) {
+      it.shoe = pickFirstFree(
+        ["Corre 3 Grafeno", "Novablast 5 Preto", "Superblast 2", "Novablast 5 Verde", "Nimbus 28"],
+        it
+      );
+      it.reason = "Treino de ritmo / tiros / rampa";
+    }
+  }
+
+  // Priority 7: Remaining easy runs (alternate Verde / Preto by week parity)
+  const easyPrefs = weekParity === 0
+    ? ["Novablast 5 Preto", "Novablast 5 Verde", "Superblast 2", "Nimbus 28", "Corre 3 Grafeno"]
+    : ["Novablast 5 Verde", "Novablast 5 Preto", "Superblast 2", "Nimbus 28", "Corre 3 Grafeno"];
+
+  for (const it of uniqueByDate) {
+    if (!it.shoe) {
+      it.shoe = pickFirstFree(easyPrefs, it);
+      it.reason = "Rodagem leve da semana";
+    }
+  }
+
+  // Determine highlight item (today's run, or next upcoming run >= todayStr)
+  const todayItem = uniqueByDate.find((it) => it.dateISO === todayStr);
+  const nextItem = uniqueByDate.find((it) => it.dateISO > todayStr) || uniqueByDate[0] || null;
+  const targetHighlight = todayItem || nextItem;
+
+  return {
+    weekLabel: `${fmtDM(weekStartISO)} a ${fmtDM(weekEndISO)}`,
+    isNextWeek,
+    highlight: targetHighlight
+      ? {
+          isToday: !!todayItem,
+          label: todayItem ? "Para o Treino de Hoje" : `Próximo Treino (${targetHighlight.dayShort} • ${targetHighlight.dateBR})`,
+          dateBR: targetHighlight.dateBR,
+          dayShort: targetHighlight.dayShort,
+          workoutName: targetHighlight.name,
+          shoe: targetHighlight.shoe,
+          reason: targetHighlight.reason
+        }
+      : null,
+    schedule: uniqueByDate.map((it) => ({
+      dateISO: it.dateISO,
+      dateBR: it.dateBR,
+      dayShort: it.dayShort,
+      workoutName: it.name,
+      distKm: it.distKm,
+      shoe: it.shoe,
+      reason: it.reason,
+      isToday: it.dateISO === todayStr
+    })),
+    rules: SHOE_COLLECTION_RULES
+  };
+}
+
+export function calculateSegDomWeeks(year, month, runList) {
+  const pad = n => n.toString().padStart(2, "0");
+  const toDisplay = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+  const d1 = new Date(year, month - 1, 1);
+  const prevLastDay = new Date(year, month - 1, 0);
+  let curDate;
+  if (prevLastDay.getDay() === 1 && prevLastDay.getDate() >= 30) {
+    curDate = prevLastDay;
+  } else {
+    curDate = new Date(year, month - 1, d1.getDay() === 0 ? 2 : 1);
+  }
+
+  const weeks = [];
+  let weekNum = 1;
+
+  while (curDate.getMonth() === month - 1 || (weekNum === 1 && curDate.getDate() >= 30)) {
+    // Se a semana inicia nos dias 30 ou 31 e for Segunda-feira (como 30/11), pertence à semana 1 do mês seguinte
+    if (curDate.getMonth() === month - 1 && curDate.getDate() >= 30 && curDate.getDay() === 1) {
+      break;
+    }
+
+    const wStart = new Date(curDate);
+    const dow = wStart.getDay();
+    const daysToSun = (7 - dow) % 7;
+    const wEnd = new Date(wStart.getTime() + daysToSun * 24 * 60 * 60 * 1000);
+
+    const startISO = toISO(wStart);
+    const endISO = toISO(wEnd);
+
+    const weekRuns = runList.filter(r => r.date >= startISO && r.date <= endISO);
+    const totalKm = weekRuns.reduce((sum, r) => sum + r.dist, 0);
+
+    weeks.push({
+      label: `Semana ${weekNum} (${toDisplay(wStart)} a ${toDisplay(wEnd)})`,
+      km: totalKm.toFixed(1) + " km",
+      rawKm: Math.round(totalKm * 10) / 10,
+      count: weekRuns.length
+    });
+
+    curDate = new Date(wEnd.getTime() + 24 * 60 * 60 * 1000);
+    weekNum++;
+  }
+
+  const totalMonthKm = weeks.reduce((sum, w) => sum + w.rawKm, 0);
+  const monthNames = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+  return {
+    month: `${monthNames[month]} / ${year}`,
+    totalKm: totalMonthKm.toFixed(1) + " km",
+    weeks
+  };
+}
+
 export default async function handler(req, res) {
   // Configs
   const ATHLETE_ID = process.env.INTERVALS_ATHLETE_ID || "i779517";
@@ -15,11 +400,29 @@ export default async function handler(req, res) {
   const [dBr, mBr, yBr] = brDateStr.split("/");
   const todayStr = `${yBr}-${mBr}-${dBr}`; // "YYYY-MM-DD"
 
+  // Week windows (Seg-Dom) calculated upfront for both API query and rotation
+  const toISODate = dt => dt.toISOString().split("T")[0];
+  const todayDateObj = new Date(`${todayStr}T12:00:00`);
+  const dayOfWeek = todayDateObj.getDay();
+  const diffToCurrentMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+
+  const curMonday = new Date(todayDateObj.getTime() + diffToCurrentMonday * 24 * 60 * 60 * 1000);
+  const curSunday = new Date(curMonday.getTime() + 6 * 24 * 60 * 60 * 1000);
+  const nextMonday = new Date(curMonday.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const nextSunday = new Date(curSunday.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const lastMonday = new Date(curMonday.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const lastSunday = new Date(curMonday.getTime() - 1 * 24 * 60 * 60 * 1000);
+
+  const curMonStr = toISODate(curMonday);
+  const curSunStr = toISODate(curSunday);
+  const nextMonStr = toISODate(nextMonday);
+  const nextSunStr = toISODate(nextSunday);
+  const lastMonStr = toISODate(lastMonday);
+  const lastSunStr = toISODate(lastSunday);
+
   // Date ranges
   const past60Days = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-  const next7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const oldestPastStr = past60Days.toISOString().split("T")[0];
-  const newestFutureStr = next7Days.toISOString().split("T")[0];
 
   try {
     // 1. Fetch Wellness (Resting HR, TSB, CTL, ATL)
@@ -34,17 +437,30 @@ export default async function handler(req, res) {
       { headers: { Authorization: AUTH_HEADER } }
     ).then((r) => (r.ok ? r.json() : []));
 
-    // 3. Fetch Scheduled Events/Workouts (Today + Next 7 days)
+    // 3. Fetch Scheduled Events/Workouts (Current week + Next week)
     const eventsPromise = fetch(
-      `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}/events?oldest=${todayStr}&newest=${newestFutureStr}`,
+      `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}/events?oldest=${curMonStr}&newest=${nextSunStr}`,
       { headers: { Authorization: AUTH_HEADER } }
     ).then((r) => (r.ok ? r.json() : []));
 
-    const [wellnessData, activitiesData, eventsData] = await Promise.all([
+    const [wellnessData, activitiesData, rawEventsData] = await Promise.all([
       wellnessPromise,
       activitiesPromise,
       eventsPromise,
     ]);
+
+    // Merge live Intervals.icu events with December 2026 fallback (for dates not yet uploaded)
+    const liveEvents = Array.isArray(rawEventsData) ? rawEventsData : [];
+    const liveEventDates = new Set(
+      liveEvents
+        .filter((e) => e.start_date_local && (!e.category || e.category === "WORKOUT"))
+        .map((e) => e.start_date_local.split("T")[0])
+    );
+    const fallbackEvents = DECEMBER_2026_FALLBACK.filter((fb) => {
+      const d = fb.start_date_local.split("T")[0];
+      return d >= curMonStr && d <= nextSunStr && !liveEventDates.has(d);
+    });
+    const eventsData = [...liveEvents, ...fallbackEvents];
 
     // Parse latest wellness entry
     const wellnessArr = Array.isArray(wellnessData) ? wellnessData : [];
@@ -192,21 +608,6 @@ export default async function handler(req, res) {
     }
 
     // --- FILTRAGEM: ATIVIDADES DA SEMANA PASSADA E DA SEMANA ATUAL ---
-    const todayDateObj = new Date(`${todayStr}T12:00:00`);
-    const dayOfWeek = todayDateObj.getDay();
-    const diffToCurrentMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    
-    const curMonday = new Date(todayDateObj.getTime() + diffToCurrentMonday * 24 * 60 * 60 * 1000);
-    const curSunday = new Date(curMonday.getTime() + 6 * 24 * 60 * 60 * 1000);
-    const lastMonday = new Date(curMonday.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const lastSunday = new Date(curMonday.getTime() - 1 * 24 * 60 * 60 * 1000);
-
-    const toISODate = dt => dt.toISOString().split("T")[0];
-    const curMonStr = toISODate(curMonday);
-    const curSunStr = toISODate(curSunday);
-    const lastMonStr = toISODate(lastMonday);
-    const lastSunStr = toISODate(lastSunday);
-
     const toDisplayDate = iso => {
       const p = iso.split("-");
       return `${p[2]}/${p[1]}`;
@@ -228,58 +629,6 @@ export default async function handler(req, res) {
           weekGroup: isCurrentWeek ? "Semana Atual" : "Semana Passada"
         };
       });
-
-    // --- CÁLCULO DE SEMANAS (SEGUNDA A DOMINGO COM REGRAS DE TRANSIÇÃO MENSAL) ---
-    // 1. Domingo dia 01/11 pertence à última semana de Outubro (26/10 a 01/11).
-    // 2. Se o primeiro dia da semana começar nos dias 30 ou 31 (Segunda-feira), pertence à primeira semana do próximo mês.
-    function calculateSegDomWeeks(year, month, runList) {
-      const pad = n => n.toString().padStart(2, "0");
-      const toDisplay = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-      const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-      const d1 = new Date(year, month - 1, 1);
-      let curDate = new Date(year, month - 1, d1.getDay() === 0 ? 2 : 1);
-
-      const weeks = [];
-      let weekNum = 1;
-
-      while (curDate.getMonth() === month - 1) {
-        // Se a semana inicia nos dias 30 ou 31 e for Segunda-feira (como 30/11), pertence à semana 1 do mês seguinte
-        if (curDate.getDate() >= 30 && curDate.getDay() === 1) {
-          break;
-        }
-
-        const wStart = new Date(curDate);
-        const dow = wStart.getDay();
-        const daysToSun = (7 - dow) % 7;
-        const wEnd = new Date(wStart.getTime() + daysToSun * 24 * 60 * 60 * 1000);
-
-        const startISO = toISO(wStart);
-        const endISO = toISO(wEnd);
-
-        const weekRuns = runList.filter(r => r.date >= startISO && r.date <= endISO);
-        const totalKm = weekRuns.reduce((sum, r) => sum + r.dist, 0);
-
-        weeks.push({
-          label: `Semana ${weekNum} (${toDisplay(wStart)} a ${toDisplay(wEnd)})`,
-          km: totalKm.toFixed(1) + " km",
-          rawKm: Math.round(totalKm * 10) / 10,
-          count: weekRuns.length
-        });
-
-        curDate = new Date(wEnd.getTime() + 24 * 60 * 60 * 1000);
-        weekNum++;
-      }
-
-      const totalMonthKm = weeks.reduce((sum, w) => sum + w.rawKm, 0);
-      const monthNames = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-
-      return {
-        month: `${monthNames[month]} / ${year}`,
-        totalKm: totalMonthKm.toFixed(1) + " km",
-        weeks
-      };
-    }
 
     const curYearNum = parseInt(yBr, 10);
     const curMonthNum = parseInt(mBr, 10);
@@ -652,6 +1001,19 @@ export default async function handler(req, res) {
       }
     };
 
+    // --- RODÍZIO SEMANAL DE TÊNIS (SEM REPETIÇÃO NA MESMA SEMANA) ---
+    const useNextWeekForShoes = dayOfWeek === 0 && todayEvents.length === 0;
+    const shoeWeekStart = useNextWeekForShoes ? nextMonStr : curMonStr;
+    const shoeWeekEnd = useNextWeekForShoes ? nextSunStr : curSunStr;
+    const shoeRotation = buildWeeklyShoeRotation(eventsData, shoeWeekStart, shoeWeekEnd, todayStr, useNextWeekForShoes);
+
+    const todayShoeItem = todayEvents.length > 0
+      ? shoeRotation.schedule.find((s) => s.dateISO === todayStr)
+      : null;
+    todayWorkout.recommendedShoe = todayShoeItem
+      ? { shoe: todayShoeItem.shoe, reason: todayShoeItem.reason }
+      : null;
+
     // AI Coach recommendation dynamic rule-engine
     let coachAdvice = "";
     if (tsb >= -10 && tsb <= 5) {
@@ -686,6 +1048,7 @@ export default async function handler(req, res) {
         formNote
       },
       todayWorkout,
+      shoeRotation,
       dailyProtocol,
       volumeStats,
       sixMonthsHistory,
