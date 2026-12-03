@@ -702,8 +702,8 @@ export default async function handler(req, res) {
         dayLabel: "Dia de Treino Duplo (Musculação + Esteira)",
         badge: specificQuality ? "Treino de Qualidade" : "Rodagem Aeróbica",
         targets: {
-          kcal: "~2.400 kcal",
-          carbs: "~275 g",
+          kcal: "~2.365 kcal",
+          carbs: "~267 g",
           protein: "~160 g",
           water: "3,5 L"
         },
@@ -713,7 +713,7 @@ export default async function handler(req, res) {
           "Géis Z2+ e VO2 ficam reservados para os Longões de Sábado (economia + proteção do sono)."
         ],
         meals: [
-          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 60g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: true },
+          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: true },
           { time: "12h30", title: "Almoço", detail: "140g frango • 200g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: true },
           { time: "16h45", title: "Pré-Musculação", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela • Évora PW + 1 complemento abaixo", highlight: true },
           { time: "18h45", title: "Intra-Sessão (30 min antes da esteira)", detail: intraRunItem, highlight: true },
@@ -721,7 +721,7 @@ export default async function handler(req, res) {
             time: "20h45",
             title: "Jantar + Sobremesa",
             detail: "120g coxão mole • 150–180g carbo leve • salada + refri zero • 80g iogurte + 30g Whey • chá",
-            note: "Quer 1 pct Magic Toast à noite c/ Whey? Reduza o cuscuz da manhã de 60g ➡️ 40g (seco) ou troque por 1 pão de sal (50g).",
+            note: "Quer 1 pct Magic Toast à noite c/ Whey? Reduza o cuscuz da manhã de 50g ➡️ 30g (seco) ou troque por 1 pão de sal (50g).",
             highlight: true
           }
         ],
@@ -758,7 +758,7 @@ export default async function handler(req, res) {
           {
             title: "Se pesou no FDS (Ajuste Seg/Ter — sem cortar pré-treino)",
             items: [
-              "Café: cuscuz 60g ➡️ 45g (seco) • Almoço: arroz 200g ➡️ 150g",
+              "Café: cuscuz 50g ➡️ 35g (seco) • Almoço: arroz 200g ➡️ 150g",
               "Jantar: carbo 150–180g ➡️ 100–120g • Água: 3,5L",
               "Mantenha 100% intactos: proteína, pré (16h45) e intra (18h45)"
             ]
@@ -773,8 +773,8 @@ export default async function handler(req, res) {
         dayLabel: "Quarta-feira • Força de Pernas (Sem Corrida)",
         badge: "Proteção Patelar & Recuperação",
         targets: {
-          kcal: "~2.150 kcal",
-          carbs: "~215 g",
+          kcal: "~2.115 kcal",
+          carbs: "~207 g",
           protein: "~160 g",
           water: "3,0 L"
         },
@@ -784,14 +784,14 @@ export default async function handler(req, res) {
           "Sem esteira hoje: reduza o arroz do almoço (170g) e o carbo do jantar (130g) mantendo a proteína alta."
         ],
         meals: [
-          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 60g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
+          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
           { time: "12h30", title: "Almoço", detail: "140g frango • 170g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: true },
           { time: "16h45", title: "Pré-Treino Pernas", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela • Évora PW + 1 complemento abaixo", highlight: false },
           {
             time: "20h30",
             title: "Jantar + Sobremesa",
             detail: "120g coxão mole • 130g carbo leve • salada + refri zero • 80g iogurte + 30g Whey • chá",
-            note: "Quer 1 pct Magic Toast à noite c/ Whey? Reduza o cuscuz da manhã de 60g ➡️ 40g (seco) ou troque por 1 pão de sal (50g).",
+            note: "Quer 1 pct Magic Toast à noite c/ Whey? Reduza o cuscuz da manhã de 50g ➡️ 30g (seco) ou troque por 1 pão de sal (50g).",
             highlight: true
           }
         ],
@@ -828,8 +828,8 @@ export default async function handler(req, res) {
         dayLabel: "Sexta-feira • Descanso de Corrida + Pré-Longão",
         badge: "Carb-Loading Leve",
         targets: {
-          kcal: "~2.350 kcal",
-          carbs: "~270 g+",
+          kcal: "~2.315 kcal",
+          carbs: "~262 g+",
           protein: "~160 g",
           water: "3,0 L"
         },
@@ -839,7 +839,7 @@ export default async function handler(req, res) {
           "Sobremesa: mantenha 80g iogurte + 30g Whey (sem Magic Toast à noite)."
         ],
         meals: [
-          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 60g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
+          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
           { time: "12h30", title: "Almoço", detail: "140g frango • 170g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: false },
           { time: "16h45", title: "Lanche da Tarde", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela + 1 complemento abaixo", highlight: false },
           { time: "20h30", title: "Jantar Pré-Longão + Sobremesa", detail: "4 esfihas abertas (carne/frango) OU 100g macarrão (cru) com 1 lata de atum e molho • refri zero • 80g iogurte + 30g Whey • chá", highlight: true }
@@ -932,7 +932,7 @@ export default async function handler(req, res) {
             items: [
               "Melhor janela: almoço de Sábado pós-longão (músculos absorvem melhor)",
               "Vai jantar pesado? Faça o almoço limpo (só proteína magra + salada)",
-              "Se exagerar: ajuste Seg/Ter reduzindo só cuscuz (45g), arroz (150g) e carbo do jantar (110g)"
+              "Se exagerar: ajuste Seg/Ter reduzindo só cuscuz (35g), arroz (150g) e carbo do jantar (110g)"
             ]
           }
         ]
@@ -966,7 +966,7 @@ export default async function handler(req, res) {
             items: [
               "Vai jantar pesado? Almoce limpo (proteína magra + salada, sem carbo/gordura extra)",
               "Beba 3,5L de água + caminhada leve (30–40 min) se almoçar pesado",
-              "Se exagerar: ajuste Seg/Ter reduzindo só cuscuz (45g), arroz (150g) e carbo do jantar (110g)"
+              "Se exagerar: ajuste Seg/Ter reduzindo só cuscuz (35g), arroz (150g) e carbo do jantar (110g)"
             ]
           }
         ]

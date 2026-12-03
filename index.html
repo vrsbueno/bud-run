@@ -228,6 +228,11 @@
     .gym-table td { padding: 8px; border-bottom: 1px solid rgba(51, 65, 85, 0.45); color: #e2e8f0; }
     .gym-table td:first-child { font-weight: 600; color: #fff; }
     .gym-table tr:last-child td { border-bottom: none; }
+    .gym-conditional-box { margin-top: 12px; background: rgba(251, 191, 36, 0.08); border: 1px dashed rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 10px 12px; }
+    .gym-conditional-title { font-size: 11px; font-weight: 800; color: var(--gold); margin-bottom: 6px; }
+    .gym-conditional-box .gym-table td { color: #fde68a; border-bottom: 1px solid rgba(251, 191, 36, 0.2); }
+    .gym-conditional-box .gym-table td:first-child { color: var(--gold); }
+    .gym-conditional-box .gym-table tr:last-child td { border-bottom: none; }
     
     .footer { text-align: center; font-size: 11px; color: var(--muted); }
   </style>
@@ -556,17 +561,17 @@
         <h4>🏋️‍♂️ Musculação (A-B-C-A-B) + Corrida</h4>
         <ul>
           <li><strong>Seg &amp; Qui (Série A — Peito/Tríceps/Abd):</strong> Cobre os 3 ângulos do peito + core em pé antes da esteira. Na quinta, deixe 1–2 reps na reserva no Strip Set/Declinado para render bem na corrida.</li>
-          <li><strong>Ter &amp; Sex (Série B — Costas/Bíceps/Core):</strong> <em>Voador Inverso</em>, <em>Elevação de Pernas</em> e <em>Prancha</em> sustentam a postura da corrida. O treino completo de abdômen fica na <strong>terça</strong>; na <strong>sexta à noite</strong> pegue leve no core (ou dispense) para não fadigar antes do longão de sábado de manhã.</li>
-          <li><strong>Qua (Série C — Perna/Ombro, sem corrida):</strong> <em>Leg 45</em> e <em>Afundo Smith</em> ajustados em descida controlada de 3" + <em>Extensora Unilateral</em> + <em>Glúteo Polia</em> + <em>Panturrilha 2x+2x</em> (protege condromalácia patelar e canelite sem travar quinta/sábado).</li>
+          <li><strong>Ter &amp; Sex (Série B — Costas/Bíceps):</strong> <em>Voador Inverso</em> sustenta a postura da corrida. <strong>Não há abdômen na terça.</strong> Na <strong>sexta</strong>, repete o abdômen da quarta <strong>apenas quando não houver longão no sábado</strong>.</li>
+          <li><strong>Qua (Série C — Perna/Ombro/Abd, sem corrida):</strong> <em>Leg 45</em> e <em>Afundo Smith</em> em descida controlada de 3" + <em>Extensora Unilateral</em> + <em>Glúteo Polia</em> + <em>Panturrilha 2x+2x</em> + <strong>Abdômen completo (Elevação Pernas 4x10 + Prancha 3x 1'30")</strong>.</li>
           <li><strong>Sáb (Longão na Rua):</strong> Pernas descansadas há 72h; inclinação 0,5%–1% na esteira nos dias úteis protege a tíbia.</li>
         </ul>
       </div>
 
       <div class="global-box">
-        <h4>🍽️ Macronutrientes (~2.400 kcal Úteis)</h4>
+        <h4>🍽️ Macronutrientes (~2.365 kcal Úteis)</h4>
         <ul>
           <li><strong>Proteína (~160 g | 2,13 g/kg):</strong> Ovos, frango (140g), coxão mole (120g), 600 ml leite semidesnatado, iogurte e 30g Whey mantêm 100% da massa magra em déficit leve.</li>
-          <li><strong>Carboidrato (~275 g | 3,67 g/kg):</strong> Distribuído ao redor do treino (60g cuscuz manhã ➡️ ~200g arroz marmita ➡️ 100g banana + complemento 16h45 ➡️ Bananinha Tachão 18h45 ➡️ 150–180g carbo no jantar). Zero corrida no vazio.</li>
+          <li><strong>Carboidrato (~267 g | 3,56 g/kg):</strong> Distribuído ao redor do treino (50g cuscuz manhã ➡️ ~200g arroz marmita ➡️ 100g banana + complemento 16h45 ➡️ Bananinha Tachão 18h45 ➡️ 150–180g carbo no jantar). Zero corrida no vazio.</li>
           <li><strong>Gordura (~60 g | 0,8 g/kg):</strong> Equilibrada para perfil hormonal sem atrasar a digestão pré-esteira.</li>
           <li><strong>FDS &amp; Longões:</strong> Carb-loading leve sexta à noite + 100g banana, pó de beterraba (07h00) e géis (VO2 C30 / Z2+) no sábado.</li>
         </ul>
@@ -589,7 +594,7 @@
   </div>
 
   <div class="footer" id="footerText">
-    bud-run • Compilado em 29/11/2026 às 20:46 (BRT) • Atualizado automaticamente via Intervals.icu API
+    bud-run • Compilado em 02/12/2026 às 21:30 (BRT) • Atualizado automaticamente via Intervals.icu API
   </div>
 
   <!-- MODAL / POP-UP DA FICHA DE MUSCULAÇÃO -->
@@ -979,8 +984,8 @@
         ]
       },
       B: {
-        title: "Série B (Costas, Bíceps e Abdômen) — Terça e Sexta",
-        note: "Regra do Core: faça o abdômen completo na TERÇA-FEIRA. Na SEXTA à noite pegue leve ou dispense o abdômen para não fadigar antes do longão de sábado.",
+        title: "Série B (Costas e Bíceps) — Terça e Sexta",
+        note: "",
         exercises: [
           ["Puxador Frente Supinada", "3 x 8~10 (Cadência 3\"~5\" fase excêntrica)"],
           ["Remada Polia", "3 x 8~10"],
@@ -989,14 +994,19 @@
           ["Voador Inverso", "3 x 10~15 (3\"~5\" Pico de contração)"],
           ["Rosca Agachado Polia (V)", "3 x 8"],
           ["Rosca no Banco Inclinado (—)", "3 x 10~15"],
-          ["Rosca Corda Polia", "2 x Max (Strip Set)"],
-          ["Abdominal Elevação Pernas Barra Fixa", "4 x 10 (completo na Terça)"],
-          ["Abdominal Prancha", "3 x 1'30\" (Descanso 1'30\" • completo na Terça)"]
-        ]
+          ["Rosca Corda Polia", "2 x Max (Strip Set)"]
+        ],
+        conditionalBlock: {
+          title: "⚠️ Abdômen — Somente na Sexta quando NÃO tiver Longão no sábado",
+          exercises: [
+            ["Abdominal Elevação Pernas Barra Fixa", "4 x 10"],
+            ["Abdominal Prancha", "3 x 1'30\" (Descanso 1'30\")"]
+          ]
+        }
       },
       C: {
-        title: "Série C (Perna e Ombro) — Quarta-feira (Sem Corrida)",
-        note: "Ajuste articular: descida controlada de 3\" no Leg 45 e Afundo Smith + Panturrilha 2x+2x para proteger patela (condromalácia) e tíbia (canelite).",
+        title: "Série C (Perna, Ombro e Abdômen) — Quarta-feira (Sem Corrida)",
+        note: "Ajuste articular: descida controlada de 3\" no Leg 45 e Afundo Smith + Panturrilha 2x+2x para proteger patela (condromalácia) e tíbia (canelite). Abdômen completo movido para Quarta.",
         exercises: [
           ["Leg 45", "3 x 10 (Descida controlada 3\")"],
           ["Afundo Smith", "3 x 10 (Descida controlada 3\")"],
@@ -1008,7 +1018,9 @@
           ["Remada Alta (—)", "3 x 6/7/8/Max (Clauster descanso 5\"~10\")"],
           ["Elevação Lateral Banco", "4 x 10~15 (3\"~5\" Pico de Contração)"],
           ["Elevação Frontal Polia Corda", "3 x 10~15 (Cadência 3\"~5\" fase excêntrica)"],
-          ["Encolhimento Máquina", "2 x Max (Strip Set)"]
+          ["Encolhimento Máquina", "2 x Max (Strip Set)"],
+          ["Abdominal Elevação Pernas Barra Fixa", "4 x 10"],
+          ["Abdominal Prancha", "3 x 1'30\" (Descanso 1'30\")"]
         ]
       }
     };
@@ -1026,13 +1038,25 @@
         b.classList.toggle('active', b.getAttribute('data-gym') === key);
       });
       const rows = data.exercises.map(([ex, rep]) => `<tr><td>${ex}</td><td>${rep}</td></tr>`).join('');
+      let condHtml = '';
+      if (data.conditionalBlock) {
+        const cRows = data.conditionalBlock.exercises.map(([ex, rep]) => `<tr><td>${ex}</td><td>${rep}</td></tr>`).join('');
+        condHtml = `
+          <div class="gym-conditional-box">
+            <div class="gym-conditional-title">${data.conditionalBlock.title}</div>
+            <table class="gym-table"><tbody>${cRows}</tbody></table>
+          </div>
+        `;
+      }
+      const noteHtml = data.note ? `<div class="gym-note">💡 ${data.note}</div>` : '';
       document.getElementById('gymModalBody').innerHTML = `
         <div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:8px;">${data.title}</div>
-        <div class="gym-note">💡 ${data.note}</div>
+        ${noteHtml}
         <table class="gym-table">
           <thead><tr><th>Exercício</th><th>Séries / Reps</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
+        ${condHtml}
       `;
     }
 
