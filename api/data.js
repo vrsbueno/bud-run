@@ -772,9 +772,9 @@ export default async function handler(req, res) {
       || (tomorrowEvent && /prova/i.test(tomorrowEvent.name || "") ? { name: tomorrowEvent.name, distanceKm: tomorrowDistKm || 10 } : null);
 
     function makeDoubleDayProtocol(specificWorkoutName, specificDistKm, specificQuality) {
-      const intraRunItem = "1x Bananinha Tachão Sem Açúcar (~20g carbo) + 350ml água";
+      const intraRunItem = "1x Bananinha Tradicional c/ açúcar (30g • 23g carbo / 94 kcal) + 350ml água";
       const alerts = [
-        `Musculação (17h30–19h15) ➡️ Esteira (${specificWorkoutName}): coma a Bananinha Tachão às 18h45 (30 min antes de correr).`,
+        `Musculação (17h30–19h15) ➡️ Esteira (${specificWorkoutName}): coma a Bananinha Tradicional (c/ açúcar) às 19h00–19h05 (10–15 min antes da esteira) para absorção rápida sem pico precoce.`,
         "Use inclinação 0,5% a 1,0% na esteira para proteger tíbia (canelite) e joelho (condromalácia).",
         "Géis Z2+ e VO2 ficam reservados para os Longões de Sábado (economia + proteção do sono)."
       ];
@@ -784,8 +784,8 @@ export default async function handler(req, res) {
         dayLabel: "Dia de Treino Duplo (Musculação + Esteira)",
         badge: specificQuality ? "Treino de Qualidade" : "Rodagem Aeróbica",
         targets: {
-          kcal: "~2.365 kcal",
-          carbs: "~267 g",
+          kcal: "~2.380 kcal",
+          carbs: "~270 g",
           protein: "~160 g",
           water: "3,5 L"
         },
@@ -794,7 +794,7 @@ export default async function handler(req, res) {
           { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou ~65g pão de sal / 1 pão 50g + 1/2 pct Magic Toast) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: true },
           { time: "12h30", title: "Almoço", detail: "140g frango • 200g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: true },
           { time: "16h45", title: "Pré-Musculação", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela • Évora PW + 1 complemento abaixo", highlight: true },
-          { time: "18h45", title: "Intra-Sessão (30 min antes da esteira)", detail: intraRunItem, highlight: true },
+          { time: "19h00", title: "Intra-Sessão (10–15 min antes da esteira)", detail: intraRunItem, highlight: true },
           {
             time: "20h45",
             title: "Jantar + Sobremesa",
@@ -804,7 +804,7 @@ export default async function handler(req, res) {
           }
         ],
         gels: [
-          { moment: "18h45 (30 min antes da esteira)", item: "Bananinha Tachão Sem Açúcar", note: "~20g carbo natural • fixa Seg/Ter/Qui (géis ficam para Sábado)" }
+          { moment: "19h00–19h05 (10–15 min antes da esteira)", item: "Bananinha Tradicional c/ açúcar (30g)", note: "23g carbo rápido (19g açúcares • 94 kcal • 167mg potássio) • fixa Seg/Ter/Qui (géis ficam para Sábado)" }
         ],
         alternatives: [
           {
@@ -823,14 +823,14 @@ export default async function handler(req, res) {
             items: [
               "A: 1 pct inteiro Magic Toast (6 unid.) + 1 col. sopa (20g) Doce de Leite Zero Junco",
               "B: 1 pct inteiro Magic Toast (6 unid.) com 1 col. sobremesa (13g) geleia caseira",
-              "C: 1 col. sopa (20g) Doce de Leite Zero + 1 Bananinha Tachão Sem Açúcar",
+              "C: 1 col. sopa (20g) Doce de Leite Zero + 1 Bananinha Tradicional c/ açúcar (30g)",
               "D: 1 Paçoquita (15g) + 1 col. sopa (20g) Doce de Leite Zero (ou pura c/ a banana)"
             ]
           },
           {
-            title: "Intra-Sessão Fixo (18h45)",
+            title: "Intra-Sessão Fixo (19h00–19h05)",
             items: [
-              "Intra fixo (Seg/Ter/Qui): 1x Bananinha Tachão Sem Açúcar (30 min antes da esteira)"
+              "Intra fixo (Seg/Ter/Qui): 1x Bananinha Tradicional c/ açúcar (30g • 10–15 min antes da esteira)"
             ]
           },
           {
@@ -838,7 +838,7 @@ export default async function handler(req, res) {
             items: [
               "Café: cuscuz 50g ➡️ 35g (seco) • Almoço: arroz 200g ➡️ 150g",
               "Jantar: carbo 150–180g ➡️ 100–120g • Água: 3,5L",
-              "Mantenha 100% intactos: proteína, pré (16h45) e intra (18h45)"
+              "Mantenha 100% intactos: proteína, pré (16h45) e intra (19h00)"
             ]
           }
         ]
@@ -889,7 +889,7 @@ export default async function handler(req, res) {
             items: [
               "A: 1 pct inteiro Magic Toast (6 unid.) + 1 col. sopa (20g) Doce de Leite Zero Junco",
               "B: 1 pct inteiro Magic Toast (6 unid.) com 1 col. sobremesa (13g) geleia caseira",
-              "C: 1 Bananinha Tachão Sem Açúcar",
+              "C: 1 Bananinha Tradicional c/ açúcar (30g • 23g carbo / 94 kcal)",
               "D: 1 Paçoquita (15g) (pura c/ a banana ou + 1 col. sopa / 20g Doce de Leite Zero)"
             ]
           }
@@ -933,7 +933,7 @@ export default async function handler(req, res) {
             items: [
               "A: 1 pct inteiro Magic Toast (6 unid.) + 1 col. sopa (20g) Doce de Leite Zero Junco",
               "B: 1 pct inteiro Magic Toast (6 unid.) com 1 col. sobremesa (13g) geleia caseira",
-              "C: 1 col. sopa (20g) Doce de Leite Zero + 1 Bananinha Tachão Sem Açúcar",
+              "C: 1 col. sopa (20g) Doce de Leite Zero + 1 Bananinha Tradicional c/ açúcar (30g)",
               "D: 1 Paçoquita (15g) + 1 col. sopa (20g) Doce de Leite Zero (ou pura c/ a banana)"
             ]
           },
@@ -965,7 +965,7 @@ export default async function handler(req, res) {
             { moment: "1h05–1h10 de corrida", item: "1x Z2+ Energy Lime", note: "25g carbo • 200mg sódio • 100mg cafeína" }
           ]
         : [
-            { moment: "40 min (se precisar)", item: "1x VO2 C30 Banana ou Bananinha Tachão", note: "20–31g carbo • opcional abaixo de 14 km" }
+            { moment: "40 min (se precisar)", item: "1x VO2 C30 Banana ou Bananinha Tradicional c/ açúcar", note: "23–31g carbo rápido • opcional abaixo de 14 km" }
           ];
 
       return {
@@ -998,7 +998,7 @@ export default async function handler(req, res) {
               "1 col. sopa (20g) geleia caseira = substitui 1 pct inteiro de Magic Toast",
               "1 col. sopa (21g) mel = ~17g carbo (ou 1 col. sobremesa / 14g = ~11g carbo)",
               "2 col. sopa (40g) Doce de Leite Zero Junco = alternativa ao mel/geleia",
-              "Ou +1 Bananinha Tachão Sem Açúcar (~20g carbo)"
+              "Ou +1 Bananinha Tradicional c/ açúcar (30g • 23g carbo)"
             ]
           },
           {
@@ -1100,7 +1100,7 @@ export default async function handler(req, res) {
             { moment: "1h05 de prova", item: "1x Z2+ Energy Lime", note: "25g carbo • 200mg sódio • 100mg cafeína" }
           ]
         : [
-            { moment: "15 min antes da largada (opcional)", item: "1x Bananinha Tachão ou 1/2 VO2 C30", note: "Energia rápida se sentir necessidade • água na largada" }
+            { moment: "10–15 min antes da largada (opcional)", item: "1x Bananinha Tradicional c/ açúcar (30g) ou 1/2 VO2 C30", note: "23g carbo rápido • energia imediata + água na largada" }
           ];
       return {
         key: "race_day",

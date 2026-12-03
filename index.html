@@ -2,7 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <title>Painel do Atleta - Victor Rafael</title>
   <style>
     :root {
@@ -17,13 +22,26 @@
       --text: #f8fafc;
       --muted: #94a3b8;
     }
+    html { scroll-behavior: smooth; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: var(--bg); color: var(--text); padding: 16px; padding-bottom: 36px; max-width: 900px; margin: 0 auto; }
+    .section-anchor { scroll-margin-top: 62px; }
     
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 12px; }
     .header h1 { font-size: 20px; font-weight: 700; color: var(--primary); }
     .header .subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; text-transform: capitalize; }
     .header .status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--accent); background: rgba(16, 185, 129, 0.12); padding: 5px 10px; border-radius: 9999px; white-space: nowrap; }
+
+    /* Barra sticky de acesso rápido */
+    .quick-nav { position: sticky; top: 8px; z-index: 45; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 7px 10px; margin-bottom: 16px; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px); border: 1px solid rgba(51, 65, 85, 0.85); border-radius: 9999px; box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45); }
+    .quick-nav::-webkit-scrollbar { display: none; }
+    .quick-nav-pill { flex: 0 0 auto; text-decoration: none; font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 10px; border-radius: 9999px; transition: all 0.15s ease; white-space: nowrap; }
+    .quick-nav-pill:hover, .quick-nav-pill.active { color: var(--primary); background: rgba(56, 189, 248, 0.14); }
+
+    .refresh-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9999px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12); color: var(--primary); font-size: 14px; font-weight: 800; cursor: pointer; transition: all 0.15s ease; }
+    .refresh-btn:hover { background: rgba(56, 189, 248, 0.24); }
+    .refresh-btn.spinning { animation: spin 0.8s linear infinite; opacity: 0.85; pointer-events: none; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .section-title { font-size: 14px; font-weight: 700; color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
 
@@ -66,6 +84,7 @@
     .info-wrap:hover .info-popover, .info-wrap.open .info-popover { display: block; }
     @media (max-width: 520px) {
       .info-popover { right: -10px; width: 210px; }
+      .info-popover.popover-left { left: -6px; right: auto; }
     }
 
     /* Treino de Hoje Card Detalhado */
@@ -133,8 +152,11 @@
     .meal-list { display: flex; flex-direction: column; gap: 8px; }
     .meal-row { display: grid; grid-template-columns: 78px 1fr; gap: 10px; align-items: start; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(51, 65, 85, 0.65); border-radius: 8px; padding: 9px 12px; }
     .meal-row.is-key { border-left: 3px solid var(--accent); }
+    .meal-row.is-next { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.08); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2) inset; }
     .meal-time { font-size: 11px; font-weight: 800; color: var(--primary); padding-top: 2px; }
-    .meal-title { font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+    .meal-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+    .meal-title { font-size: 12px; font-weight: 700; color: #fff; }
+    .meal-next-badge { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary); background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); padding: 2px 6px; border-radius: 9999px; }
     .meal-detail { font-size: 12px; color: #cbd5e1; line-height: 1.45; white-space: pre-line; }
     .meal-note { margin-top: 7px; font-size: 11px; color: #e2e8f0; background: rgba(30, 41, 59, 0.9); border: 1px dashed rgba(251, 191, 36, 0.45); border-radius: 7px; padding: 6px 10px; line-height: 1.4; }
     .meal-note strong { color: var(--gold); }
@@ -147,7 +169,9 @@
     .gel-item { font-weight: 700; color: var(--accent); }
     .gel-note { color: var(--muted); font-size: 11px; }
 
-    .alt-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .alt-details { margin-top: 12px; background: rgba(15, 23, 42, 0.45); border: 1px dashed rgba(51, 65, 85, 0.85); border-radius: 10px; padding: 9px 12px; }
+    .alt-details summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--gold); outline: none; list-style-position: inside; }
+    .alt-grid { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     .alt-box { background: rgba(15, 23, 42, 0.55); border: 1px dashed rgba(51, 65, 85, 0.9); border-radius: 10px; padding: 10px 12px; }
     .alt-title { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 7px; }
     .alt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -174,7 +198,10 @@
     /* Histórico de Cargas dos Últimos 6 Meses */
     .history-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 24px; }
     .history-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 10px; }
-    .history-item { background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(51, 65, 85, 0.7); border-radius: 8px; padding: 10px; text-align: center; }
+    .history-item { background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(51, 65, 85, 0.7); border-radius: 8px; padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .history-bar-wrap { width: 100%; height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px; background: rgba(30, 41, 59, 0.45); border-radius: 6px; padding: 4px 12px 0; }
+    .history-bar-fill { width: 100%; max-width: 34px; min-height: 6px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--primary), rgba(56, 189, 248, 0.45)); transition: height 0.35s ease; }
+    .history-bar-fill.is-peak { background: linear-gradient(180deg, var(--accent), rgba(16, 185, 129, 0.5)); }
     .history-month { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
     .history-km { font-size: 15px; font-weight: 800; color: var(--primary); margin-bottom: 2px; }
     .history-runs { font-size: 10px; color: var(--muted); }
@@ -191,6 +218,21 @@
     .badge-week { padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
     .badge-current { background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3); }
     .badge-last { background: rgba(148, 163, 184, 0.12); color: var(--muted); border: 1px solid rgba(148, 163, 184, 0.2); }
+
+    @media (max-width: 560px) {
+      .table-container { overflow-x: visible; padding: 14px; }
+      table { min-width: 0; }
+      thead { display: none; }
+      tbody { display: flex; flex-direction: column; gap: 10px; }
+      tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(51, 65, 85, 0.75); border-radius: 10px; padding: 10px 12px; }
+      tbody td { border-bottom: none; padding: 0; }
+      tbody td.col-period { grid-column: 1 / 3; display: flex; align-items: center; }
+      tbody td.col-date { grid-column: 3; text-align: right; color: var(--muted); font-size: 11px; font-weight: 700; }
+      tbody td.col-name { grid-column: 1 / -1; font-weight: 700; color: #fff; font-size: 13px; padding: 2px 0 4px; border-bottom: 1px dashed rgba(51, 65, 85, 0.65); }
+      tbody td.col-time, tbody td.col-dist, tbody td.col-hr { font-size: 12px; font-weight: 700; color: #e2e8f0; }
+      tbody td.col-time::before, tbody td.col-dist::before, tbody td.col-hr::before { content: attr(data-label); display: block; font-size: 9px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 1px; }
+      tbody td[colspan] { grid-column: 1 / -1; text-align: center; }
+    }
 
     /* Análise Geral Global (Final da Página) */
     .global-card { background: linear-gradient(145deg, #1a2436, #131b2b); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 18px; margin-bottom: 24px; }
@@ -260,17 +302,28 @@
         <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent);"></span>
         <span id="syncText">Sincronizado</span>
       </div>
+      <button type="button" class="refresh-btn" id="refreshBtn" title="Atualizar dados agora" aria-label="Atualizar dados agora">↻</button>
     </div>
   </div>
 
+  <nav class="quick-nav" aria-label="Navegação rápida">
+    <a class="quick-nav-pill active" href="#secHoje">Hoje</a>
+    <a class="quick-nav-pill" href="#protocolCard">Protocolo</a>
+    <a class="quick-nav-pill" href="#shoeCard">Tênis</a>
+    <a class="quick-nav-pill" href="#raceCountdownSection">Provas</a>
+    <a class="quick-nav-pill" href="#secPRs">Recordes</a>
+    <a class="quick-nav-pill" href="#secVolume">Volume</a>
+    <a class="quick-nav-pill" href="#secAtividades">Atividades</a>
+  </nav>
+
   <!-- PRONTIDÃO DO DIA & PRÓXIMO TREINO -->
-  <div class="grid">
+  <div class="grid section-anchor" id="secHoje">
     <div class="card">
       <div class="card-head">
         <div class="title">FC Repouso</div>
         <div class="info-wrap">
           <button type="button" class="info-btn" aria-label="O que é FC Repouso?">?</button>
-          <div class="info-popover">
+          <div class="info-popover popover-left">
             <strong>Frequência Cardíaca de Repouso</strong>
             Batimentos em repouso absoluto ao acordar. Estável ou baixa (~50 bpm) indica boa recuperação. Se subir 5+ bpm acima do normal, pode sinalizar fadiga, sono ruim ou estresse.
           </div>
@@ -332,7 +385,7 @@
   </div>
 
   <!-- PROTOCOLO DO DIA (TREINO + NUTRIÇÃO + GÉIS) -->
-  <div class="protocol-card" id="protocolCard">
+  <div class="protocol-card section-anchor" id="protocolCard">
     <div class="protocol-top">
       <div class="protocol-title-wrap">
         <div class="protocol-heading">🎯 Protocolo do Dia <span class="badge-week badge-current" id="protoBadge" style="margin-left: 4px;">Carregando</span></div>
@@ -370,11 +423,14 @@
       <div id="protoGelList"></div>
     </div>
 
-    <div class="alt-grid" id="protoAltGrid" style="display: none;"></div>
+    <details class="alt-details" id="protoAltDetails" style="display: none;">
+      <summary>🔄 Ver opções de substituição e ajustes do FDS</summary>
+      <div class="alt-grid" id="protoAltGrid"></div>
+    </details>
   </div>
 
   <!-- TÊNIS SUGERIDO & RODÍZIO DA SEMANA -->
-  <div class="shoe-card" id="shoeCard" style="display: none;">
+  <div class="shoe-card section-anchor" id="shoeCard" style="display: none;">
     <div class="shoe-header">
       <div class="shoe-title">👟 Tênis Sugerido &amp; Rodízio da Semana</div>
       <div class="shoe-badges">
@@ -391,7 +447,7 @@
   </div>
 
   <!-- CONTAGEM REGRESSIVA — PRÓXIMAS PROVAS -->
-  <div id="raceCountdownSection" style="display: none;">
+  <div id="raceCountdownSection" class="section-anchor" style="display: none;">
     <div class="section-title">
       🏁 Contagem Regressiva — Próximas Provas
     </div>
@@ -399,7 +455,7 @@
   </div>
 
   <!-- RECORDES PESSOAIS: RUA (GPS) COM DETALHAMENTO DE ESTEIRA NA BASE -->
-  <div class="section-title">
+  <div class="section-title section-anchor" id="secPRs">
     🏆 Melhores Marcas Pessoais (Recordes)
   </div>
 
@@ -487,7 +543,7 @@
   </div>
 
   <!-- ACUMULADO POR SEMANA (SEGUNDA A DOMINGO) -->
-  <div class="volume-container">
+  <div class="volume-container section-anchor" id="secVolume">
     <div class="section-title">
       📊 Volume Semanal de Corrida (Segunda a Domingo)
     </div>
@@ -523,7 +579,7 @@
   </div>
 
   <!-- TABELA DE ATIVIDADES: SEMANA PASSADA & SEMANA ATUAL -->
-  <div class="table-container">
+  <div class="table-container section-anchor" id="secAtividades">
     <div class="table-header-box">
       <div>
         <h3>Atividades Recentes</h3>
@@ -559,7 +615,7 @@
     <div class="goal-pills">
       <div class="goal-item">
         <strong>🔥 Secar com Controle</strong>
-        Déficit leve (~2.365 kcal úteis) reduzindo gordura sem derrubar a energia.
+        Déficit leve (~2.380 kcal úteis) reduzindo gordura sem derrubar a energia.
       </div>
       <div class="goal-item">
         <strong>💪 Massa Magra</strong>
@@ -581,10 +637,10 @@
       </div>
 
       <div class="global-box">
-        <h4>🍽️ Macros (~2.365 kcal úteis)</h4>
+        <h4>🍽️ Macros (~2.380 kcal úteis)</h4>
         <ul>
           <li><strong>Proteína (~160g) &amp; Gordura (~60g):</strong> Base magra fixa (frango, carne, ovos, lácteos, Whey) preservando força.</li>
-          <li><strong>Carbo (~267g):</strong> Concentrado no pré/pós-treino (16h45, 18h45, jantar); sexta carb-loading + géis no longão.</li>
+          <li><strong>Carbo (~270g):</strong> Concentrado no pré/pós-treino (16h45, 19h00, jantar); sexta carb-loading + géis no longão.</li>
         </ul>
       </div>
 
@@ -599,7 +655,7 @@
   </div>
 
   <div class="footer" id="footerText">
-    bud-run • Compilado em 02/12/2026 às 22:20 (BRT) • Atualizado automaticamente via Intervals.icu API
+    bud-run • Compilado em 03/12/2026 às 08:09 (BRT) • Atualizado automaticamente via Intervals.icu API
   </div>
 
   <!-- MODAL / POP-UP DA FICHA DE MUSCULAÇÃO -->
@@ -619,229 +675,291 @@
   </div>
 
   <script>
-    async function loadDashboardData() {
+    const DASHBOARD_CACHE_KEY = 'bud_run_dashboard_cache_v1';
+    let activeProtoPreset = 'today';
+
+    function getNowMinutesBRT() {
       try {
-        const res = await fetch('/api/data');
-        if (!res.ok) throw new Error('Falha ao obter dados da API');
-        const data = await res.json();
-
-        // 1. Atualizar Header com Horário de Brasília
-        if (data.updatedAt) {
-          document.getElementById('syncText').textContent = `Atualizado às ${data.updatedAt} (BRT)`;
-        }
-        if (data.date) {
-          document.getElementById('headerSubtitle').textContent = `Victor Rafael • ${data.date}`;
-        }
-
-        // 1.5 Contagem Regressiva — Próximas Provas
-        if (Array.isArray(data.raceCountdowns) && data.raceCountdowns.length > 0) {
-          const sec = document.getElementById('raceCountdownSection');
-          const grid = document.getElementById('raceCountdownGrid');
-          if (sec && grid) {
-            sec.style.display = 'block';
-            grid.innerHTML = '';
-            data.raceCountdowns.forEach(r => {
-              const card = document.createElement('div');
-              const isSoon = r.daysLeft <= 14;
-              card.className = 'countdown-card' + (isSoon ? ' soon' : '');
-              const daysLabel = r.isToday
-                ? 'HOJE!'
-                : r.isTomorrow
-                ? 'Amanhã'
-                : `${r.daysLeft} <span>dias (${r.weeksLeft} sem)</span>`;
-              card.innerHTML = `
-                <div>
-                  <div class="countdown-top">
-                    <span class="countdown-badge">${r.badge}</span>
-                    <span class="countdown-date">${r.dateBR}</span>
-                  </div>
-                  <div class="countdown-name" style="margin-top: 6px;">${r.name}</div>
-                  <div class="countdown-days">${daysLabel}</div>
-                </div>
-                <div>
-                  <div class="countdown-meta">🎯 ${r.goal}</div>
-                  <div class="countdown-shoe" style="margin-top: 3px;">👟 ${r.shoe}</div>
-                </div>
-              `;
-              grid.appendChild(card);
-            });
-          }
-        }
-
-        // 2. Renderizar PRs com a quebra de linha na Esteira e Sem registro nos 15k
-        if (data.personalRecords && Array.isArray(data.personalRecords)) {
-          const container = document.getElementById('prGridContainer');
-          container.innerHTML = '';
-          data.personalRecords.forEach(item => {
-            const card = document.createElement('div');
-            card.className = item.isTarget ? 'pr-card target' : 'pr-card';
-            if (item.isTarget) {
-              card.innerHTML = `
-                <div>
-                  <div class="dist">${item.dist}</div>
-                  <div class="time" style="font-size: 20px; line-height: 26px; color: var(--primary);">${item.title}</div>
-                  <div class="pace" style="margin-bottom: 2px;">${item.targetMeta}</div>
-                  <div class="pace" style="margin-bottom: 6px;">${item.targetPace}</div>
-                  <div class="date">🎯 ${item.date}</div>
-                </div>
-              `;
-            } else {
-              let splitContent = '';
-              if (item.secondary.hasData) {
-                splitContent = `
-                  <div class="pr-split-header">
-                    <span class="pr-split-title">⚡ Esteira</span>
-                    <span class="pr-split-time">${item.secondary.time}</span>
-                  </div>
-                  <div class="pr-split-line">Ritmo: ${item.secondary.pace}</div>
-                  <div class="pr-split-date">${item.secondary.date}</div>
-                `;
-              } else {
-                splitContent = `
-                  <div class="pr-split-header">
-                    <span class="pr-split-title">⚡ Esteira</span>
-                  </div>
-                  <div class="pr-split-empty">Sem registro</div>
-                `;
-              }
-
-              card.innerHTML = `
-                <div>
-                  <div class="dist">${item.dist}</div>
-                  <div class="time">${item.primary.time}</div>
-                  <div class="pace">Ritmo: ${item.primary.pace}</div>
-                  <div class="date">📍 ${item.primary.type} • ${item.primary.date}</div>
-                </div>
-                <div class="pr-split-box">
-                  ${splitContent}
-                </div>
-              `;
-            }
-            container.appendChild(card);
-          });
-        }
-
-        // 3. Prontidão
-        if (data.readiness) {
-          document.getElementById('valRestingHR').innerHTML = `${data.readiness.restingHR} <span style="font-size: 13px; font-weight: normal; color: var(--muted);">bpm</span>`;
-          if (data.readiness.restingHRSub) {
-            const subHR = document.getElementById('subRestingHR');
-            subHR.textContent = data.readiness.restingHRSub;
-            subHR.style.color = data.readiness.restingHROk === false ? 'var(--warning)' : 'var(--accent)';
-          }
-          document.getElementById('valTSB').textContent = (data.readiness.tsb > 0 ? '+' : '') + data.readiness.tsb;
-          document.getElementById('subTSB').textContent = data.readiness.formStatus || 'Equilibrado';
-          document.getElementById('valFitness').innerHTML = `${data.readiness.ctl} <span style="font-size: 13px; font-weight: normal; color: var(--muted);">/ ${data.readiness.atl}</span>`;
-        }
-
-        // 4. Treino de Hoje / Próximo Treino com Aquecimento
-        if (data.todayWorkout) {
-          document.getElementById('valTodayWorkout').textContent = data.todayWorkout.name;
-          const subInfo = [data.todayWorkout.distance, data.todayWorkout.duration].filter(x => x && x !== '-').join(' • ');
-          document.getElementById('subTodayWorkout').textContent = subInfo || data.todayWorkout.description;
-          
-          const warmupContainer = document.getElementById('warmupTagContainer');
-          warmupContainer.innerHTML = '';
-          if (data.todayWorkout.warmup) {
-            const tag = document.createElement('div');
-            tag.className = 'warmup-tag';
-            tag.innerHTML = `🔥 ${data.todayWorkout.warmup}`;
-            warmupContainer.appendChild(tag);
-          }
-
-          const shoeContainer = document.getElementById('shoeTagContainer');
-          shoeContainer.innerHTML = '';
-          if (data.todayWorkout.recommendedShoe) {
-            const stag = document.createElement('div');
-            stag.className = 'shoe-tag';
-            stag.textContent = `👟 ${data.todayWorkout.recommendedShoe.shoe}`;
-            shoeContainer.appendChild(stag);
-          } else if (data.shoeRotation && data.shoeRotation.highlight) {
-            const h = data.shoeRotation.highlight;
-            const stag = document.createElement('div');
-            stag.className = 'shoe-tag';
-            stag.textContent = `👟 Próx. (${h.dayShort}): ${h.shoe}`;
-            shoeContainer.appendChild(stag);
-          }
-        }
-
-        // 5. Parecer do Treinador
-        if (data.coachAdvice) {
-          document.getElementById('coachText').innerHTML = data.coachAdvice.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        }
-
-        // 5.5 Protocolo do Dia (Nutrição + Treino + Géis)
-        if (data.dailyProtocol) {
-          window.__protocolPresets = data.dailyProtocol.presets || {};
-          renderProtocol(data.dailyProtocol.today);
-          document.querySelectorAll('#protoPills .proto-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const key = btn.getAttribute('data-preset');
-              const proto = window.__protocolPresets[key];
-              if (!proto) return;
-              document.querySelectorAll('#protoPills .proto-pill').forEach(b => b.classList.remove('active'));
-              btn.classList.add('active');
-              renderProtocol(proto);
-            });
-          });
-        }
-
-        // 5.6 Tênis Sugerido & Rodízio Semanal
-        if (data.shoeRotation) {
-          renderShoeRotation(data.shoeRotation);
-        }
-
-        // 6. Volume Semanal (Segunda a Domingo)
-        if (data.volumeStats) {
-          renderVolumeMonth('prev', data.volumeStats.previousMonth);
-          renderVolumeMonth('curr', data.volumeStats.currentMonth);
-        }
-
-        // 7. Histórico dos Últimos 6 Meses
-        if (data.sixMonthsHistory && Array.isArray(data.sixMonthsHistory)) {
-          const grid = document.getElementById('sixMonthsGrid');
-          grid.innerHTML = '';
-          data.sixMonthsHistory.forEach(h => {
-            const item = document.createElement('div');
-            item.className = 'history-item';
-            item.innerHTML = `
-              <div class="history-month">${h.month}</div>
-              <div class="history-km">${h.km}</div>
-              <div class="history-runs">${h.count} treinos</div>
-            `;
-            grid.appendChild(item);
-          });
-        }
-
-        // 8. Tabela de Atividades: Semana Passada + Semana Atual
-        if (data.activitiesSubtitle) {
-          document.getElementById('activitiesSubtitle').textContent = data.activitiesSubtitle;
-        }
-        if (data.recentActivities && data.recentActivities.length > 0) {
-          const tbody = document.getElementById('activitiesTableBody');
-          tbody.innerHTML = '';
-          data.recentActivities.forEach(act => {
-            const tr = document.createElement('tr');
-            const isCurrent = act.weekGroup === 'Semana Atual';
-            const badgeClass = isCurrent ? 'badge-week badge-current' : 'badge-week badge-last';
-            tr.innerHTML = `
-              <td><span class="${badgeClass}">${act.weekGroup}</span></td>
-              <td>${act.date}</td>
-              <td><span class="badge">Corrida</span> ${act.name}</td>
-              <td>${act.duration}</td>
-              <td>${act.distance}</td>
-              <td>${act.avgHR}</td>
-            `;
-            tbody.appendChild(tr);
-          });
-        }
-      } catch (err) {
-        console.warn('Erro ao carregar dados:', err);
-        document.getElementById('syncText').textContent = 'Modo Offline / Cache';
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'America/Sao_Paulo',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).format(new Date()).split(':');
+        return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+      } catch (e) {
+        const d = new Date();
+        return d.getHours() * 60 + d.getMinutes();
       }
     }
 
-    function renderProtocol(proto) {
+    function parseMealStartMinutes(timeStr) {
+      if (!timeStr) return null;
+      const m = String(timeStr).match(/(\d{1,2})h(\d{2})?/i);
+      if (!m) return null;
+      return parseInt(m[1], 10) * 60 + (m[2] ? parseInt(m[2], 10) : 0);
+    }
+
+    function applyDashboardData(data, { fromCache = false } = {}) {
+      if (!data) return;
+      document.body.dataset.hasCache = '1';
+
+      // 1. Atualizar Header com Horário de Brasília
+      if (data.updatedAt) {
+        document.getElementById('syncText').textContent = fromCache
+          ? `Cache (${data.updatedAt}) • Atualizando...`
+          : `Atualizado às ${data.updatedAt} (BRT)`;
+      }
+      if (data.date) {
+        document.getElementById('headerSubtitle').textContent = `Victor Rafael • ${data.date}`;
+      }
+
+      // 1.5 Contagem Regressiva — Próximas Provas
+      if (Array.isArray(data.raceCountdowns) && data.raceCountdowns.length > 0) {
+        const sec = document.getElementById('raceCountdownSection');
+        const grid = document.getElementById('raceCountdownGrid');
+        if (sec && grid) {
+          sec.style.display = 'block';
+          grid.innerHTML = '';
+          data.raceCountdowns.forEach(r => {
+            const card = document.createElement('div');
+            const isSoon = r.daysLeft <= 14;
+            card.className = 'countdown-card' + (isSoon ? ' soon' : '');
+            const daysLabel = r.isToday
+              ? 'HOJE!'
+              : r.isTomorrow
+              ? 'Amanhã'
+              : `${r.daysLeft} <span>dias (${r.weeksLeft} sem)</span>`;
+            card.innerHTML = `
+              <div>
+                <div class="countdown-top">
+                  <span class="countdown-badge">${r.badge}</span>
+                  <span class="countdown-date">${r.dateBR}</span>
+                </div>
+                <div class="countdown-name" style="margin-top: 6px;">${r.name}</div>
+                <div class="countdown-days">${daysLabel}</div>
+              </div>
+              <div>
+                <div class="countdown-meta">🎯 ${r.goal}</div>
+                <div class="countdown-shoe" style="margin-top: 3px;">👟 ${r.shoe}</div>
+              </div>
+            `;
+            grid.appendChild(card);
+          });
+        }
+      }
+
+      // 2. Renderizar PRs com a quebra de linha na Esteira e Sem registro nos 15k
+      if (data.personalRecords && Array.isArray(data.personalRecords)) {
+        const container = document.getElementById('prGridContainer');
+        container.innerHTML = '';
+        data.personalRecords.forEach(item => {
+          const card = document.createElement('div');
+          card.className = item.isTarget ? 'pr-card target' : 'pr-card';
+          if (item.isTarget) {
+            card.innerHTML = `
+              <div>
+                <div class="dist">${item.dist}</div>
+                <div class="time" style="font-size: 20px; line-height: 26px; color: var(--primary);">${item.title}</div>
+                <div class="pace" style="margin-bottom: 2px;">${item.targetMeta}</div>
+                <div class="pace" style="margin-bottom: 6px;">${item.targetPace}</div>
+                <div class="date">🎯 ${item.date}</div>
+              </div>
+            `;
+          } else {
+            let splitContent = '';
+            if (item.secondary.hasData) {
+              splitContent = `
+                <div class="pr-split-header">
+                  <span class="pr-split-title">⚡ Esteira</span>
+                  <span class="pr-split-time">${item.secondary.time}</span>
+                </div>
+                <div class="pr-split-line">Ritmo: ${item.secondary.pace}</div>
+                <div class="pr-split-date">${item.secondary.date}</div>
+              `;
+            } else {
+              splitContent = `
+                <div class="pr-split-header">
+                  <span class="pr-split-title">⚡ Esteira</span>
+                </div>
+                <div class="pr-split-empty">Sem registro</div>
+              `;
+            }
+
+            card.innerHTML = `
+              <div>
+                <div class="dist">${item.dist}</div>
+                <div class="time">${item.primary.time}</div>
+                <div class="pace">Ritmo: ${item.primary.pace}</div>
+                <div class="date">📍 ${item.primary.type} • ${item.primary.date}</div>
+              </div>
+              <div class="pr-split-box">
+                ${splitContent}
+              </div>
+            `;
+          }
+          container.appendChild(card);
+        });
+      }
+
+      // 3. Prontidão
+      if (data.readiness) {
+        document.getElementById('valRestingHR').innerHTML = `${data.readiness.restingHR} <span style="font-size: 13px; font-weight: normal; color: var(--muted);">bpm</span>`;
+        if (data.readiness.restingHRSub) {
+          const subHR = document.getElementById('subRestingHR');
+          subHR.textContent = data.readiness.restingHRSub;
+          subHR.style.color = data.readiness.restingHROk === false ? 'var(--warning)' : 'var(--accent)';
+        }
+        document.getElementById('valTSB').textContent = (data.readiness.tsb > 0 ? '+' : '') + data.readiness.tsb;
+        document.getElementById('subTSB').textContent = data.readiness.formStatus || 'Equilibrado';
+        document.getElementById('valFitness').innerHTML = `${data.readiness.ctl} <span style="font-size: 13px; font-weight: normal; color: var(--muted);">/ ${data.readiness.atl}</span>`;
+      }
+
+      // 4. Treino de Hoje / Próximo Treino com Aquecimento
+      if (data.todayWorkout) {
+        document.getElementById('valTodayWorkout').textContent = data.todayWorkout.name;
+        const subInfo = [data.todayWorkout.distance, data.todayWorkout.duration].filter(x => x && x !== '-').join(' • ');
+        document.getElementById('subTodayWorkout').textContent = subInfo || data.todayWorkout.description;
+        
+        const warmupContainer = document.getElementById('warmupTagContainer');
+        warmupContainer.innerHTML = '';
+        if (data.todayWorkout.warmup) {
+          const tag = document.createElement('div');
+          tag.className = 'warmup-tag';
+          tag.innerHTML = `🔥 ${data.todayWorkout.warmup}`;
+          warmupContainer.appendChild(tag);
+        }
+
+        const shoeContainer = document.getElementById('shoeTagContainer');
+        shoeContainer.innerHTML = '';
+        if (data.todayWorkout.recommendedShoe) {
+          const stag = document.createElement('div');
+          stag.className = 'shoe-tag';
+          stag.textContent = `👟 ${data.todayWorkout.recommendedShoe.shoe}`;
+          shoeContainer.appendChild(stag);
+        } else if (data.shoeRotation && data.shoeRotation.highlight) {
+          const h = data.shoeRotation.highlight;
+          const stag = document.createElement('div');
+          stag.className = 'shoe-tag';
+          stag.textContent = `👟 Próx. (${h.dayShort}): ${h.shoe}`;
+          shoeContainer.appendChild(stag);
+        }
+      }
+
+      // 5. Parecer do Treinador
+      if (data.coachAdvice) {
+        document.getElementById('coachText').innerHTML = data.coachAdvice.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      }
+
+      // 5.5 Protocolo do Dia (Nutrição + Treino + Géis)
+      if (data.dailyProtocol) {
+        window.__protocolPresets = data.dailyProtocol.presets || {};
+        const selectedProto = window.__protocolPresets[activeProtoPreset] || data.dailyProtocol.today;
+        renderProtocol(selectedProto, activeProtoPreset === 'today');
+      }
+
+      // 5.6 Tênis Sugerido & Rodízio Semanal
+      if (data.shoeRotation) {
+        renderShoeRotation(data.shoeRotation);
+      }
+
+      // 6. Volume Semanal (Segunda a Domingo)
+      if (data.volumeStats) {
+        renderVolumeMonth('prev', data.volumeStats.previousMonth);
+        renderVolumeMonth('curr', data.volumeStats.currentMonth);
+      }
+
+      // 7. Histórico dos Últimos 6 Meses (com mini-barras proporcionais)
+      if (data.sixMonthsHistory && Array.isArray(data.sixMonthsHistory)) {
+        const grid = document.getElementById('sixMonthsGrid');
+        grid.innerHTML = '';
+        const maxKm = Math.max(...data.sixMonthsHistory.map(h => h.rawKm || 0), 100);
+        data.sixMonthsHistory.forEach(h => {
+          const raw = h.rawKm || 0;
+          const pct = Math.max(12, Math.min(100, Math.round((raw / maxKm) * 100)));
+          const isPeak = raw >= maxKm * 0.95 && raw > 0;
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          item.innerHTML = `
+            <div class="history-bar-wrap" aria-hidden="true">
+              <div class="history-bar-fill${isPeak ? ' is-peak' : ''}" style="height: ${pct}%;"></div>
+            </div>
+            <div class="history-month">${h.month}</div>
+            <div class="history-km">${h.km}</div>
+            <div class="history-runs">${h.count} treinos</div>
+          `;
+          grid.appendChild(item);
+        });
+      }
+
+      // 8. Tabela de Atividades: Semana Passada + Semana Atual
+      if (data.activitiesSubtitle) {
+        document.getElementById('activitiesSubtitle').textContent = data.activitiesSubtitle;
+      }
+      if (data.recentActivities && data.recentActivities.length > 0) {
+        const tbody = document.getElementById('activitiesTableBody');
+        tbody.innerHTML = '';
+        data.recentActivities.forEach(act => {
+          const tr = document.createElement('tr');
+          const isCurrent = act.weekGroup === 'Semana Atual';
+          const badgeClass = isCurrent ? 'badge-week badge-current' : 'badge-week badge-last';
+          tr.innerHTML = `
+            <td class="col-period" data-label="Período"><span class="${badgeClass}">${act.weekGroup}</span></td>
+            <td class="col-date" data-label="Data">${act.date}</td>
+            <td class="col-name" data-label="Treino"><span class="badge">Corrida</span> ${act.name}</td>
+            <td class="col-time" data-label="Tempo">${act.duration}</td>
+            <td class="col-dist" data-label="Distância">${act.distance}</td>
+            <td class="col-hr" data-label="FC Média">${act.avgHR}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    async function loadDashboardData({ force = false } = {}) {
+      const refreshBtn = document.getElementById('refreshBtn');
+      const syncText = document.getElementById('syncText');
+      if (refreshBtn) refreshBtn.classList.add('spinning');
+
+      if (!force && document.body.dataset.hasCache !== '1') {
+        try {
+          const cachedRaw = localStorage.getItem(DASHBOARD_CACHE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && cached.success) {
+              applyDashboardData(cached, { fromCache: true });
+            }
+          }
+        } catch (e) {
+          console.warn('Cache local indisponível:', e);
+        }
+      } else if (syncText) {
+        syncText.textContent = 'Atualizando...';
+      }
+
+      try {
+        const url = force ? `/api/data?t=${Date.now()}` : '/api/data';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Falha ao obter dados da API');
+        const data = await res.json();
+        if (!data || !data.success) throw new Error(data?.error || 'Resposta inválida');
+        try {
+          localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(data));
+        } catch (e) {}
+        applyDashboardData(data, { fromCache: false });
+      } catch (err) {
+        console.warn('Erro ao carregar dados:', err);
+        if (syncText) {
+          syncText.textContent = document.body.dataset.hasCache === '1'
+            ? 'Cache local • clique ↻'
+            : 'Erro de conexão • clique ↻';
+        }
+      } finally {
+        if (refreshBtn) refreshBtn.classList.remove('spinning');
+      }
+    }
+
+    function renderProtocol(proto, isTodayPreset = false) {
       if (!proto) return;
       document.getElementById('protoBadge').textContent = proto.badge || 'Hoje';
       document.getElementById('protoDayLabel').textContent = proto.dayLabel || '';
@@ -861,16 +979,36 @@
         alertsList.appendChild(li);
       });
 
+      const meals = proto.meals || [];
+      let nextMealIndex = -1;
+      let nextMealBadgeLabel = 'Próxima';
+      if (isTodayPreset && meals.length > 0) {
+        const nowMins = getNowMinutesBRT();
+        for (let i = 0; i < meals.length; i++) {
+          const mMins = parseMealStartMinutes(meals[i].time);
+          if (mMins !== null && mMins >= nowMins - 30) {
+            nextMealIndex = i;
+            if (Math.abs(mMins - nowMins) <= 20) nextMealBadgeLabel = 'Agora';
+            break;
+          }
+        }
+      }
+
       const mealList = document.getElementById('protoMealList');
       mealList.innerHTML = '';
-      (proto.meals || []).forEach(m => {
+      meals.forEach((m, idx) => {
+        const isNext = idx === nextMealIndex;
         const row = document.createElement('div');
-        row.className = m.highlight ? 'meal-row is-key' : 'meal-row';
+        row.className = 'meal-row' + (m.highlight ? ' is-key' : '') + (isNext ? ' is-next' : '');
         const noteHtml = m.note ? `<div class="meal-note"><strong>💡 Sobremesa:</strong> ${m.note}</div>` : '';
+        const nextBadge = isNext ? `<span class="meal-next-badge">${nextMealBadgeLabel}</span>` : '';
         row.innerHTML = `
           <div class="meal-time">${m.time}</div>
           <div>
-            <div class="meal-title">${m.title}</div>
+            <div class="meal-title-row">
+              <div class="meal-title">${m.title}</div>
+              ${nextBadge}
+            </div>
             <div class="meal-detail">${m.detail}</div>
             ${noteHtml}
           </div>
@@ -896,9 +1034,10 @@
         gelBox.style.display = 'none';
       }
 
+      const altDetails = document.getElementById('protoAltDetails');
       const altGrid = document.getElementById('protoAltGrid');
       if (proto.alternatives && proto.alternatives.length > 0) {
-        altGrid.style.display = 'grid';
+        altDetails.style.display = 'block';
         altGrid.innerHTML = '';
         proto.alternatives.forEach(group => {
           const box = document.createElement('div');
@@ -911,7 +1050,7 @@
           altGrid.appendChild(box);
         });
       } else {
-        altGrid.style.display = 'none';
+        altDetails.style.display = 'none';
       }
     }
 
@@ -1066,9 +1205,9 @@
     };
 
     function getDefaultGymSeries() {
-      const dow = new Date().getDay();
-      if (dow === 2 || dow === 5) return 'B';
-      if (dow === 3) return 'C';
+      const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(new Date());
+      if (wd === 'Tue' || wd === 'Fri') return 'B';
+      if (wd === 'Wed') return 'C';
       return 'A';
     }
 
@@ -1120,7 +1259,49 @@
       btn.addEventListener('click', () => renderGymModal(btn.getAttribute('data-gym')));
     });
 
-    window.addEventListener('DOMContentLoaded', loadDashboardData);
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#protoPills .proto-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          const proto = window.__protocolPresets && window.__protocolPresets[key];
+          if (!proto) return;
+          activeProtoPreset = key;
+          document.querySelectorAll('#protoPills .proto-pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderProtocol(proto, key === 'today');
+        });
+      });
+
+      const refreshBtn = document.getElementById('refreshBtn');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => loadDashboardData({ force: true }));
+      }
+
+      const navPills = Array.from(document.querySelectorAll('.quick-nav-pill'));
+      navPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          navPills.forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+        });
+      });
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          const visible = entries
+            .filter(e => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+          if (visible && visible.target.id) {
+            navPills.forEach(p => {
+              p.classList.toggle('active', p.getAttribute('href') === `#${visible.target.id}`);
+            });
+          }
+        }, { rootMargin: '-70px 0px -60% 0px', threshold: 0.01 });
+
+        document.querySelectorAll('.section-anchor').forEach(sec => observer.observe(sec));
+      }
+
+      loadDashboardData();
+    });
   </script>
 </body>
 </html>

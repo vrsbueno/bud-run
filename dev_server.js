@@ -34,8 +34,10 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+
   // 1. API Route: /api/data
-  if (req.url === '/api/data') {
+  if (pathname === '/api/data') {
     // Adapter for Vercel handler (status and json helpers)
     const vercelRes = {
       statusCode: 200,
@@ -64,7 +66,23 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 2. Static index.html
+  // 2. PWA static assets (/manifest.json & /icon.svg)
+  if (pathname === '/manifest.json' || pathname === '/icon.svg') {
+    const assetPath = path.join(__dirname, pathname.slice(1));
+    const mimeType = pathname === '/manifest.json' ? 'application/manifest+json; charset=utf-8' : 'image/svg+xml';
+    fs.readFile(assetPath, 'utf-8', (err, content) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Arquivo não encontrado: ' + pathname);
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': mimeType });
+      res.end(content);
+    });
+    return;
+  }
+
+  // 3. Static index.html
   const indexPath = path.join(__dirname, 'index.html');
   fs.readFile(indexPath, 'utf-8', (err, content) => {
     if (err) {
