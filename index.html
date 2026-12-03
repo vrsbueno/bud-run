@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+Qu<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -103,10 +103,8 @@
     .coach-box h2 { font-size: 14px; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
     .coach-box p { font-size: 13px; line-height: 1.55; color: #e2e8f0; }
 
-    /* Objetivo do Plano Box */
-    .goal-box { background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; }
-    .goal-box-title { font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-    .goal-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+    /* Resumo Estratégico (dentro de .global-card) */
+    .goal-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 12px; }
     .goal-item { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(51, 65, 85, 0.75); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.4; color: #e2e8f0; }
     .goal-item strong { color: #fff; display: block; font-size: 12px; margin-bottom: 2px; }
 
@@ -205,8 +203,6 @@
     .global-box li { font-size: 12px; color: #cbd5e1; line-height: 1.45; padding-left: 12px; position: relative; }
     .global-box li::before { content: "•"; color: var(--primary); font-weight: 900; position: absolute; left: 0; }
     .global-box li strong { color: #fff; }
-    .global-verdict { margin-top: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #e2e8f0; line-height: 1.5; }
-    .global-verdict strong { color: var(--accent); }
 
     /* Botão e Pop-up (Modal) da Ficha de Musculação */
     .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
@@ -234,6 +230,21 @@
     .gym-conditional-box .gym-table td:first-child { color: var(--gold); }
     .gym-conditional-box .gym-table tr:last-child td { border-bottom: none; }
     
+    /* Contagem Regressiva — Próximas Provas */
+    .countdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .countdown-card { background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.9)); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .countdown-card.soon { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 0 18px rgba(16, 185, 129, 0.12); }
+    .countdown-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .countdown-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary); background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28); padding: 2px 7px; border-radius: 999px; }
+    .countdown-card.soon .countdown-badge { color: var(--accent); background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+    .countdown-date { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .countdown-name { font-size: 14px; font-weight: 800; color: #fff; line-height: 1.25; }
+    .countdown-days { font-size: 24px; font-weight: 900; color: var(--primary); line-height: 1.1; margin: 2px 0; }
+    .countdown-card.soon .countdown-days { color: var(--accent); }
+    .countdown-days span { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .countdown-meta { font-size: 11px; color: #cbd5e1; line-height: 1.35; }
+    .countdown-shoe { font-size: 11px; color: var(--gold); font-weight: 600; }
+
     .footer { text-align: center; font-size: 11px; color: var(--muted); }
   </style>
 </head>
@@ -374,28 +385,17 @@
     <div class="shoe-highlight" id="shoeHighlightBox"></div>
     <div class="shoe-grid" id="shoeScheduleGrid"></div>
     <details class="shoe-rules-details">
-      <summary>📋 Ver regras da coleção (6 tênis)</summary>
+      <summary>📋 Ver regras da coleção (7 tênis)</summary>
       <ul class="shoe-rules-list" id="shoeRulesList"></ul>
     </details>
   </div>
 
-  <!-- OBJETIVO DO PLANO -->
-  <div class="goal-box">
-    <div class="goal-box-title">🧭 Objetivo deste Protocolo (Treino + Dieta)</div>
-    <div class="goal-pills">
-      <div class="goal-item">
-        <strong>🔥 Secar com Controle</strong>
-        Déficit calórico leve (~2.400 kcal nos dias úteis) para reduzir gordura gradualmente sem passar fome nem derrubar a energia.
-      </div>
-      <div class="goal-item">
-        <strong>💪 Manter Massa Magra</strong>
-        ~160g proteína/dia preservando as cargas de musculação e mantendo fixas as proteínas do almoço (140g frango) e jantar (120g carne).
-      </div>
-      <div class="goal-item">
-        <strong>🏃‍♂️ Disposição na Corrida</strong>
-        Carboidratos concentrados ao redor do treino (16h45, 18h45 e jantar) rumo à Meia Maratona de SP (04/04/27 • Sub 2h00) e 28 Praias (24/04/27).
-      </div>
+  <!-- CONTAGEM REGRESSIVA — PRÓXIMAS PROVAS -->
+  <div id="raceCountdownSection" style="display: none;">
+    <div class="section-title">
+      🏁 Contagem Regressiva — Próximas Provas
     </div>
+    <div class="countdown-grid" id="raceCountdownGrid"></div>
   </div>
 
   <!-- RECORDES PESSOAIS: RUA (GPS) COM DETALHAMENTO DE ESTEIRA NA BASE -->
@@ -408,9 +408,9 @@
     <div class="pr-card">
       <div>
         <div class="dist">Melhor 1 km</div>
-        <div class="time">4'49"</div>
-        <div class="pace">Ritmo: 4'49" /km</div>
-        <div class="date">📍 Rua (GPS) • 23/08/2026</div>
+        <div class="time">4'40"</div>
+        <div class="pace">Ritmo: 4'40" /km</div>
+        <div class="date">📍 Rua (GPS) • 08/11/2026</div>
       </div>
       <div class="pr-split-box">
         <div class="pr-split-header">
@@ -426,9 +426,9 @@
     <div class="pr-card">
       <div>
         <div class="dist">Melhor 5 km</div>
-        <div class="time">25:49</div>
-        <div class="pace">Ritmo: 5'10" /km</div>
-        <div class="date">📍 Rua (GPS) • 23/08/2026</div>
+        <div class="time">25:21</div>
+        <div class="pace">Ritmo: 5'04" /km</div>
+        <div class="date">📍 Rua (GPS) • 08/11/2026</div>
       </div>
       <div class="pr-split-box">
         <div class="pr-split-header">
@@ -462,9 +462,9 @@
     <div class="pr-card">
       <div>
         <div class="dist">Melhor 15 km</div>
-        <div class="time">1:26:12</div>
-        <div class="pace">Ritmo: 5'45" /km</div>
-        <div class="date">📍 Rua (GPS) • 31/10/2026</div>
+        <div class="time">1:25:24</div>
+        <div class="pace">Ritmo: 5'42" /km</div>
+        <div class="date">📍 Rua (GPS) • 21/11/2026</div>
       </div>
       <div class="pr-split-box">
         <div class="pr-split-header">
@@ -549,52 +549,57 @@
     </table>
   </div>
 
-  <!-- ANÁLISE GERAL GLOBAL: TREINOS + ALIMENTAÇÃO -->
+  <!-- ESTRATÉGIA GLOBAL UNIFICADA: TREINOS + NUTRIÇÃO -->
   <div class="global-card">
     <div class="global-card-header">
-      <div class="global-card-title">🧠 Análise Geral Global: Treinos + Alimentação</div>
+      <div class="global-card-title">🧭 Estratégia Global: Treinos + Nutrição</div>
       <span class="badge-week badge-current">75 kg • 1,69 m • ~17% BF</span>
+    </div>
+
+    <div class="goal-pills">
+      <div class="goal-item">
+        <strong>🔥 Secar com Controle</strong>
+        Déficit leve (~2.365 kcal úteis) reduzindo gordura sem derrubar a energia.
+      </div>
+      <div class="goal-item">
+        <strong>💪 Massa Magra</strong>
+        ~160g proteína/dia com almoço (140g frango) e jantar (120g carne) fixos.
+      </div>
+      <div class="goal-item">
+        <strong>🏃‍♂️ Provas-Alvo</strong>
+        Meia Maratona de SP (04/04/27 • Sub 2h00) e Desafio 28 Praias (24/04/27).
+      </div>
     </div>
 
     <div class="global-grid">
       <div class="global-box">
         <h4>🏋️‍♂️ Musculação (A-B-C-A-B) + Corrida</h4>
         <ul>
-          <li><strong>Seg &amp; Qui (Série A — Peito/Tríceps/Abd):</strong> Cobre os 3 ângulos do peito + core em pé antes da esteira. Na quinta, deixe 1–2 reps na reserva no Strip Set/Declinado para render bem na corrida.</li>
-          <li><strong>Ter &amp; Sex (Série B — Costas/Bíceps):</strong> <em>Voador Inverso</em> sustenta a postura da corrida. <strong>Não há abdômen na terça.</strong> Na <strong>sexta</strong>, repete o abdômen da quarta <strong>apenas quando não houver longão no sábado</strong>.</li>
-          <li><strong>Qua (Série C — Perna/Ombro/Abd, sem corrida):</strong> <em>Leg 45</em> e <em>Afundo Smith</em> em descida controlada de 3" + <em>Extensora Unilateral</em> + <em>Glúteo Polia</em> + <em>Panturrilha 2x+2x</em> + <strong>Abdômen completo (Elevação Pernas 4x10 + Prancha 3x 1'30")</strong>.</li>
-          <li><strong>Sáb (Longão na Rua):</strong> Pernas descansadas há 72h; inclinação 0,5%–1% na esteira nos dias úteis protege a tíbia.</li>
+          <li><strong>Seg/Qui (A) &amp; Ter/Sex (B):</strong> Superiores + core (Seg; Sex só sem longão sáb) e esteira c/ inclinação 0,5%–1%.</li>
+          <li><strong>Qua (C — Pernas):</strong> Sem corrida; foco patelar/glúteo + abdômen completo (72h até o longão de Sáb).</li>
         </ul>
       </div>
 
       <div class="global-box">
-        <h4>🍽️ Macronutrientes (~2.365 kcal Úteis)</h4>
+        <h4>🍽️ Macros (~2.365 kcal úteis)</h4>
         <ul>
-          <li><strong>Proteína (~160 g | 2,13 g/kg):</strong> Ovos, frango (140g), coxão mole (120g), 600 ml leite semidesnatado, iogurte e 30g Whey mantêm 100% da massa magra em déficit leve.</li>
-          <li><strong>Carboidrato (~267 g | 3,56 g/kg):</strong> Distribuído ao redor do treino (50g cuscuz manhã ➡️ ~200g arroz marmita ➡️ 100g banana + complemento 16h45 ➡️ Bananinha Tachão 18h45 ➡️ 150–180g carbo no jantar). Zero corrida no vazio.</li>
-          <li><strong>Gordura (~60 g | 0,8 g/kg):</strong> Equilibrada para perfil hormonal sem atrasar a digestão pré-esteira.</li>
-          <li><strong>FDS &amp; Longões:</strong> Carb-loading leve sexta à noite + 100g banana, pó de beterraba (07h00) e géis (VO2 C30 / Z2+) no sábado.</li>
+          <li><strong>Proteína (~160g) &amp; Gordura (~60g):</strong> Base magra fixa (frango, carne, ovos, lácteos, Whey) preservando força.</li>
+          <li><strong>Carbo (~267g):</strong> Concentrado no pré/pós-treino (16h45, 18h45, jantar); sexta carb-loading + géis no longão.</li>
         </ul>
       </div>
 
       <div class="global-box">
-        <h4>🧬 Micronutrientes &amp; Suplementação</h4>
+        <h4>🧬 Micros &amp; Suplementação</h4>
         <ul>
-          <li><strong>Proteção Óssea &amp; Articular:</strong> ~900–1.000 mg de Cálcio/dia (leite/queijos/iogurte) + <strong>D3 5.000 UI + K2 MK7</strong> + <strong>Ômega-3</strong> + <strong>UC-II</strong> blindam tíbia (canelite) e patela (condromalácia).</li>
-          <li><strong>Ferro, Zinco, Potássio &amp; Fibras:</strong> Coxão mole, feijão, banana (100g), mamão (80g), melão (120g), chia, linhaça e psyllium (~25–30g fibras/dia).</li>
-          <li><strong>Magnésio &amp; Folato:</strong> Priorize folhas verde-escuras (rúcula, espinafre, couve, brócolis) na salada livre do jantar.</li>
-          <li><strong>Hidratação &amp; Sódio:</strong> 3,0–3,5 L água/dia + 200 mg sódio por gel Z2+ nos longões ≥ 15 km + 6g Creatina diária.</li>
+          <li><strong>Ósseo/Articular:</strong> Cálcio + D3 5.000 UI/K2 + Ômega-3 + UC-II protegendo tíbia e patela.</li>
+          <li><strong>Base &amp; Hidratação:</strong> 3–3,5 L água/dia, 6g Creatina, ~25–30g fibras, folhas verdes no jantar e sódio nos géis Z2+.</li>
         </ul>
       </div>
-    </div>
-
-    <div class="global-verdict">
-      <strong>✅ Veredito Global:</strong> O conjunto <strong>Dieta (~2.400 kcal bem distribuídas) + Suplementação + Divisão A-B-C-A-B ajustada</strong> forma uma base sólida para secar devagar, preservar força/massa magra e evoluir com segurança até a <strong>Meia Maratona de SP (04/04/27 • Sub 2h00)</strong> e o <strong>Desafio 28 Praias (24/04/27)</strong>.
     </div>
   </div>
 
   <div class="footer" id="footerText">
-    bud-run • Compilado em 02/12/2026 às 21:30 (BRT) • Atualizado automaticamente via Intervals.icu API
+    bud-run • Compilado em 02/12/2026 às 22:14 (BRT) • Atualizado automaticamente via Intervals.icu API
   </div>
 
   <!-- MODAL / POP-UP DA FICHA DE MUSCULAÇÃO -->
@@ -626,6 +631,41 @@
         }
         if (data.date) {
           document.getElementById('headerSubtitle').textContent = `Victor Rafael • ${data.date}`;
+        }
+
+        // 1.5 Contagem Regressiva — Próximas Provas
+        if (Array.isArray(data.raceCountdowns) && data.raceCountdowns.length > 0) {
+          const sec = document.getElementById('raceCountdownSection');
+          const grid = document.getElementById('raceCountdownGrid');
+          if (sec && grid) {
+            sec.style.display = 'block';
+            grid.innerHTML = '';
+            data.raceCountdowns.forEach(r => {
+              const card = document.createElement('div');
+              const isSoon = r.daysLeft <= 14;
+              card.className = 'countdown-card' + (isSoon ? ' soon' : '');
+              const daysLabel = r.isToday
+                ? 'HOJE!'
+                : r.isTomorrow
+                ? 'Amanhã'
+                : `${r.daysLeft} <span>dias (${r.weeksLeft} sem)</span>`;
+              card.innerHTML = `
+                <div>
+                  <div class="countdown-top">
+                    <span class="countdown-badge">${r.badge}</span>
+                    <span class="countdown-date">${r.dateBR}</span>
+                  </div>
+                  <div class="countdown-name" style="margin-top: 6px;">${r.name}</div>
+                  <div class="countdown-days">${daysLabel}</div>
+                </div>
+                <div>
+                  <div class="countdown-meta">🎯 ${r.goal}</div>
+                  <div class="countdown-shoe" style="margin-top: 3px;">👟 ${r.shoe}</div>
+                </div>
+              `;
+              grid.appendChild(card);
+            });
+          }
         }
 
         // 2. Renderizar PRs com a quebra de linha na Esteira e Sem registro nos 15k

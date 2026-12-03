@@ -159,7 +159,8 @@ export const DECEMBER_2026_FALLBACK = [
 
 export const SHOE_COLLECTION_RULES = [
   { name: "Superblast 2", rule: "Longões acima de 12 km e qualquer treino" },
-  { name: "Megablast", rule: "SOMENTE provas acima de 10 km" },
+  { name: "Megablast", rule: "SOMENTE provas de asfalto acima de 10 km" },
+  { name: "Trabuco 14", rule: "Provas e treinos de Trail (ex.: Desafio 28 Praias)" },
   { name: "Nimbus 28", rule: "Regenerativos de segunda-feira e qualquer treino" },
   { name: "Corre 3 Grafeno", rule: "Provas até 10 km e qualquer treino" },
   { name: "Novablast 5 Verde", rule: "Longões até 12 km e qualquer treino" },
@@ -198,10 +199,11 @@ export function buildWeeklyShoeRotation(weekEvents, weekStartISO, weekEndISO, to
     const dow = dt.getDay();
     const name = ev.name || "Treino";
     const distKm = extractDistKm(ev);
+    const isTrail = /trail|28\s*praias|trilha/i.test(name);
     const isRace = /prova|corrida\s*\d|race|meia maratona|28 praias/i.test(name);
-    const isLong = !isRace && /long[aã]o|longo/i.test(name);
-    const isMondayRegen = dow === 1 && !isRace && !isLong;
-    const isQuality = !isRace && !isLong && /100m|100\/100|rampa|interval|tiro|fartlek|progressiv|ritmo|teste|pir[aâ]mide/i.test(name);
+    const isLong = !isRace && !isTrail && /long[aã]o|longo/i.test(name);
+    const isMondayRegen = dow === 1 && !isRace && !isLong && !isTrail;
+    const isQuality = !isRace && !isLong && !isTrail && /100m|100\/100|rampa|interval|tiro|fartlek|progressiv|ritmo|teste|pir[aâ]mide/i.test(name);
 
     uniqueByDate.push({
       dateISO: dStr,
@@ -210,6 +212,7 @@ export function buildWeeklyShoeRotation(weekEvents, weekStartISO, weekEndISO, to
       dow,
       name,
       distKm,
+      isTrail,
       isRace,
       isLong,
       isMondayRegen,
@@ -228,18 +231,27 @@ export function buildWeeklyShoeRotation(weekEvents, weekStartISO, weekEndISO, to
     for (const c of candidates) {
       if (used.has(c)) continue;
       if (c === "Novablast 5 Preto" && item.isLong) continue;
-      if (c === "Megablast" && !(item.isRace && item.distKm > 10)) continue;
+      if (c === "Megablast" && !(item.isRace && !item.isTrail && item.distKm > 10)) continue;
       used.add(c);
       return c;
     }
     return candidates[0];
   };
 
-  // Priority 1: Races > 10km -> Megablast (EXCLUSIVE)
+  // Priority 0: Trail runs / races -> Trabuco 14 (EXCLUSIVE)
   for (const it of uniqueByDate) {
-    if (it.isRace && it.distKm > 10) {
+    if (it.isTrail) {
+      it.shoe = "Trabuco 14";
+      it.reason = "Trail / Trilha — uso específico";
+      used.add("Trabuco 14");
+    }
+  }
+
+  // Priority 1: Road races > 10km -> Megablast (EXCLUSIVE)
+  for (const it of uniqueByDate) {
+    if (!it.shoe && it.isRace && !it.isTrail && it.distKm > 10) {
       it.shoe = "Megablast";
-      it.reason = `Prova > 10 km (${it.distKm} km) — uso exclusivo`;
+      it.reason = `Prova de asfalto > 10 km (${it.distKm} km) — uso exclusivo`;
       used.add("Megablast");
     }
   }
@@ -390,7 +402,13 @@ export function calculateSegDomWeeks(year, month, runList) {
 export default async function handler(req, res) {
   // Configs
   const ATHLETE_ID = process.env.INTERVALS_ATHLETE_ID || "i779517";
-  const API_KEY = process.env.INTERVALS_API_KEY || "5js96v4gdskzuv3lub3g8ea51";
+  const API_KEY = process.env.INTERVALS_API_KEY;
+  if (!API_KEY) {
+    return res.status(500).json({
+      success: false,
+      error: "INTERVALS_API_KEY não configurada"
+    });
+  }
   const AUTH_HEADER = "Basic " + Buffer.from(`API_KEY:${API_KEY}`).toString("base64");
 
   // Timezone BR (America/Sao_Paulo: UTC-3)
@@ -423,6 +441,8 @@ export default async function handler(req, res) {
   // Date ranges
   const past60Days = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
   const oldestPastStr = past60Days.toISOString().split("T")[0];
+  const past210Days = new Date(now.getTime() - 210 * 24 * 60 * 60 * 1000);
+  const oldestActivitiesStr = past210Days.toISOString().split("T")[0];
 
   try {
     // 1. Fetch Wellness (Resting HR, TSB, CTL, ATL)
@@ -431,9 +451,9 @@ export default async function handler(req, res) {
       { headers: { Authorization: AUTH_HEADER } }
     ).then((r) => (r.ok ? r.json() : []));
 
-    // 2. Fetch Activities (Past 60 days)
+    // 2. Fetch Activities (Past 210 days to support 6-month dynamic rolling history)
     const activitiesPromise = fetch(
-      `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}/activities?oldest=${oldestPastStr}&newest=${todayStr}`,
+      `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}/activities?oldest=${oldestActivitiesStr}&newest=${todayStr}`,
       { headers: { Authorization: AUTH_HEADER } }
     ).then((r) => (r.ok ? r.json() : []));
 
@@ -491,7 +511,7 @@ export default async function handler(req, res) {
 
     const ctl = Math.round((latestWellness.ctl || 0) * 10) / 10;
     const atl = Math.round((latestWellness.atl || 0) * 10) / 10;
-    const tsb = Math.round((latestWellness.tsb || 0) * 10) / 10;
+    const tsb = Math.round(((latestWellness.tsb != null ? latestWellness.tsb : (ctl - atl))) * 10) / 10;
 
     // Determine readiness form status
     let formStatus = "Ótimo";
@@ -640,26 +660,47 @@ export default async function handler(req, res) {
       currentMonth: calculateSegDomWeeks(curYearNum, curMonthNum, allRecentRuns)
     };
 
-    // --- HISTÓRICO DE CARGAS DE TREINO (ÚLTIMOS 6 MESES CONSOLIDADOS) ---
-    const sixMonthsHistory = [
-      { month: "Mai/26", km: "94.9 km", rawKm: 94.9, count: 19 },
-      { month: "Jun/26", km: "98.8 km", rawKm: 98.8, count: 18 },
-      { month: "Jul/26", km: "97.3 km", rawKm: 97.3, count: 22 },
-      { month: "Ago/26", km: "87.6 km", rawKm: 87.6, count: 16 },
-      { month: "Set/26", km: "124.1 km", rawKm: 124.1, count: 16 },
-      { month: "Out/26", km: "84.6 km", rawKm: 84.6, count: 10 }
-    ];
+    // --- HISTÓRICO DE CARGAS DE TREINO (ÚLTIMOS 6 MESES FECHADOS DINÂMICOS) ---
+    const HISTORICAL_MONTH_TOTALS = {
+      "2026-05": { rawKm: 94.9, count: 19 },
+      "2026-06": { rawKm: 98.8, count: 18 },
+      "2026-07": { rawKm: 97.3, count: 22 },
+      "2026-08": { rawKm: 87.6, count: 16 },
+      "2026-09": { rawKm: 124.1, count: 16 },
+      "2026-10": { rawKm: 84.6, count: 10 }
+    };
+    const SHORT_MONTHS = ["", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    const sixMonthsHistory = [];
+    for (let offset = 6; offset >= 1; offset--) {
+      let m = curMonthNum - offset;
+      let y = curYearNum;
+      while (m <= 0) {
+        m += 12;
+        y -= 1;
+      }
+      const key = `${y}-${m.toString().padStart(2, "0")}`;
+      const label = `${SHORT_MONTHS[m]}/${y.toString().slice(-2)}`;
+      if (HISTORICAL_MONTH_TOTALS[key]) {
+        const h = HISTORICAL_MONTH_TOTALS[key];
+        sixMonthsHistory.push({ month: label, km: h.rawKm.toFixed(1) + " km", rawKm: h.rawKm, count: h.count });
+      } else {
+        const calc = calculateSegDomWeeks(y, m, allRecentRuns);
+        const rawKm = Math.round(calc.weeks.reduce((s, w) => s + w.rawKm, 0) * 10) / 10;
+        const count = calc.weeks.reduce((s, w) => s + w.count, 0);
+        sixMonthsHistory.push({ month: label, km: rawKm.toFixed(1) + " km", rawKm, count });
+      }
+    }
 
     // --- RECORDES PESSOAIS: RUA (GPS) vs ESTEIRA UNIFICADOS POR DISTÂNCIA ---
     const personalRecords = [
       {
         dist: "Melhor 1 km",
-        primary: { type: "Rua (GPS)", time: "4'49\"", pace: "4'49\" /km", date: "23/08/2026" },
+        primary: { type: "Rua (GPS)", time: "4'40\"", pace: "4'40\" /km", date: "08/11/2026" },
         secondary: { type: "Esteira", time: "4'32\"", pace: "4'32\" /km", date: "10/08/2026", hasData: true }
       },
       {
         dist: "Melhor 5 km",
-        primary: { type: "Rua (GPS)", time: "25:49", pace: "5'10\" /km", date: "23/08/2026" },
+        primary: { type: "Rua (GPS)", time: "25:21", pace: "5'04\" /km", date: "08/11/2026" },
         secondary: { type: "Esteira", time: "26:15", pace: "5'15\" /km", date: "08/10/2026", hasData: true }
       },
       {
@@ -669,7 +710,7 @@ export default async function handler(req, res) {
       },
       {
         dist: "Melhor 15 km",
-        primary: { type: "Rua (GPS)", time: "1:26:12", pace: "5'45\" /km", date: "31/10/2026" },
+        primary: { type: "Rua (GPS)", time: "1:25:24", pace: "5'42\" /km", date: "21/11/2026" },
         secondary: { type: "Esteira", time: "Sem registro", pace: "-", date: "-", hasData: false }
       },
       {
@@ -681,6 +722,27 @@ export default async function handler(req, res) {
         date: "04/04/2027 • SP"
       }
     ];
+
+    // --- CONTAGEM REGRESSIVA DE PROVAS-ALVO ---
+    const TARGET_RACES = [
+      { dateISO: "2026-12-06", dateBR: "06/12/2026", name: "Prova 7 km", distanceKm: 7, goal: "Pace alvo ~5'00\"–5'05\"/km", badge: "Ciclo Dezembro", shoe: "Corre 3 Grafeno" },
+      { dateISO: "2026-12-31", dateBR: "31/12/2026", name: "Prova 10 km", distanceKm: 10, goal: "Sub 53min • Fechamento 2026", badge: "Meta 10K", shoe: "Corre 3 Grafeno" },
+      { dateISO: "2027-04-04", dateBR: "04/04/2027", name: "Meia Maratona de SP (21,1 km)", distanceKm: 21.1, goal: "Meta: Sub 2h00 (< 5'41\"/km)", badge: "Prova-Alvo A", shoe: "Megablast" },
+      { dateISO: "2027-04-24", dateBR: "24/04/2027", name: "Desafio 28 Praias (28 km)", distanceKm: 28, goal: "Completar forte e íntegro", badge: "Trail 28K", shoe: "Trabuco 14" }
+    ];
+    const todayNoonMs = Date.parse(`${todayStr}T12:00:00Z`);
+    const raceCountdowns = TARGET_RACES
+      .map((r) => {
+        const daysLeft = Math.round((Date.parse(`${r.dateISO}T12:00:00Z`) - todayNoonMs) / 86400000);
+        return {
+          ...r,
+          daysLeft,
+          weeksLeft: +(daysLeft / 7).toFixed(1),
+          isToday: daysLeft === 0,
+          isTomorrow: daysLeft === 1
+        };
+      })
+      .filter((r) => r.daysLeft >= 0);
 
     // --- MOTOR DE PROTOCOLO DO DIA (TREINO + NUTRIÇÃO + GÉIS) ---
     const tomorrowObj = new Date(todayDateObj.getTime() + 24 * 60 * 60 * 1000);
@@ -694,9 +756,29 @@ export default async function handler(req, res) {
       : 0;
 
     const isQualityRun = /interval|tiro|fartlek|ritmo|teste|pirâmide|100m/i.test(todayWorkout.name || "");
+    const hasPeakLongRun = (Array.isArray(eventsData) ? eventsData : []).some((e) => {
+      const d = e.start_date_local ? e.start_date_local.split("T")[0] : "";
+      if (d < curMonStr || d > curSunStr) return false;
+      const distKm = e.distance ? e.distance / 1000 : 0;
+      return distKm >= 17 || /17\s*km|18\s*km|19\s*km|20\s*km|21\s*km|28\s*km/i.test(e.name || "");
+    });
+    const peakWeekAlert = hasPeakLongRun
+      ? "Semana de pico (Longão ≥ 17 km): se sentir fadiga ou queda de rendimento, reforce +30g de carbo (café: cuscuz 50g ➡️ 60g • almoço: arroz 200g ➡️ 230g)."
+      : null;
+
+    const todayRaceInfo = raceCountdowns.find((r) => r.isToday)
+      || (/prova/i.test(todayWorkout.name || "") ? { name: todayWorkout.name, distanceKm: todayDistKm || 10, shoe: /trail|28\s*praias|trilha/i.test(todayWorkout.name || "") ? "Trabuco 14" : (todayDistKm > 10 ? "Megablast" : "Corre 3 Grafeno") } : null);
+    const tomorrowRaceInfo = raceCountdowns.find((r) => r.isTomorrow)
+      || (tomorrowEvent && /prova/i.test(tomorrowEvent.name || "") ? { name: tomorrowEvent.name, distanceKm: tomorrowDistKm || 10 } : null);
 
     function makeDoubleDayProtocol(specificWorkoutName, specificDistKm, specificQuality) {
       const intraRunItem = "1x Bananinha Tachão Sem Açúcar (~20g carbo) + 350ml água";
+      const alerts = [
+        `Musculação (17h30–19h15) ➡️ Esteira (${specificWorkoutName}): coma a Bananinha Tachão às 18h45 (30 min antes de correr).`,
+        "Use inclinação 0,5% a 1,0% na esteira para proteger tíbia (canelite) e joelho (condromalácia).",
+        "Géis Z2+ e VO2 ficam reservados para os Longões de Sábado (economia + proteção do sono)."
+      ];
+      if (peakWeekAlert) alerts.push(peakWeekAlert);
       return {
         key: "double",
         dayLabel: "Dia de Treino Duplo (Musculação + Esteira)",
@@ -707,13 +789,9 @@ export default async function handler(req, res) {
           protein: "~160 g",
           water: "3,5 L"
         },
-        alerts: [
-          `Musculação (17h30–19h15) ➡️ Esteira (${specificWorkoutName}): coma a Bananinha Tachão às 18h45 (30 min antes de correr).`,
-          "Use inclinação 0,5% a 1,0% na esteira para proteger tíbia (canelite) e joelho (condromalácia).",
-          "Géis Z2+ e VO2 ficam reservados para os Longões de Sábado (economia + proteção do sono)."
-        ],
+        alerts,
         meals: [
-          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: true },
+          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou ~65g pão de sal / 1 pão 50g + 1/2 pct Magic Toast) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: true },
           { time: "12h30", title: "Almoço", detail: "140g frango • 200g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: true },
           { time: "16h45", title: "Pré-Musculação", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela • Évora PW + 1 complemento abaixo", highlight: true },
           { time: "18h45", title: "Intra-Sessão (30 min antes da esteira)", detail: intraRunItem, highlight: true },
@@ -784,7 +862,7 @@ export default async function handler(req, res) {
           "Sem esteira hoje: reduza o arroz do almoço (170g) e o carbo do jantar (130g) mantendo a proteína alta."
         ],
         meals: [
-          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
+          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou ~65g pão de sal / 1 pão 50g + 1/2 pct Magic Toast) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
           { time: "12h30", title: "Almoço", detail: "140g frango • 170g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: true },
           { time: "16h45", title: "Pré-Treino Pernas", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela • Évora PW + 1 complemento abaixo", highlight: false },
           {
@@ -820,9 +898,17 @@ export default async function handler(req, res) {
     }
 
     function makeFridayProtocol() {
-      const satInfo = tomorrowEvent
+      const satInfo = tomorrowRaceInfo
+        ? `Domingo tem ${tomorrowRaceInfo.name}: sexta já entra no ajuste progressivo de glicogênio.`
+        : tomorrowEvent
         ? `Amanhã: ${tomorrowEvent.name}${tomorrowDistKm ? ` (${tomorrowDistKm} km)` : ""}.`
         : "Amanhã é dia de Longão na rua (08h30–09h00).";
+      const alerts = [
+        `${satInfo} O objetivo hoje é encher o tanque de glicogênio sem desconforto gástrico.`,
+        "Jantar livre estratégico: 4 esfihas abertas (carne/frango) ou 100g macarrão (cru) com atum e molho.",
+        "Sobremesa: mantenha 80g iogurte + 30g Whey (sem Magic Toast à noite)."
+      ];
+      if (peakWeekAlert) alerts.push(peakWeekAlert.replace("arroz 200g ➡️ 230g", "arroz 170g ➡️ 200g"));
       return {
         key: "friday",
         dayLabel: "Sexta-feira • Descanso de Corrida + Pré-Longão",
@@ -833,13 +919,9 @@ export default async function handler(req, res) {
           protein: "~160 g",
           water: "3,0 L"
         },
-        alerts: [
-          `${satInfo} O objetivo hoje é encher o tanque de glicogênio sem desconforto gástrico.`,
-          "Jantar livre estratégico: 4 esfihas abertas (carne/frango) ou 100g macarrão (cru) com atum e molho.",
-          "Sobremesa: mantenha 80g iogurte + 30g Whey (sem Magic Toast à noite)."
-        ],
+        alerts,
         meals: [
-          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou 1,5 pão de sal / 75g) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
+          { time: "07h30", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou ~65g pão de sal / 1 pão 50g + 1/2 pct Magic Toast) • muçarela + ricota • 80g mamão + 120g melão + fibras + 30g iogurte • 6g creatina + UC2", highlight: false },
           { time: "12h30", title: "Almoço", detail: "140g frango • 170g arroz • 50g feijão • Ômega 3 + Betaína/Pepsina + D3/K2", highlight: false },
           { time: "16h45", title: "Lanche da Tarde", detail: "Base fixa: 300ml leite semidesnatado + 300ml café • 1 fatia muçarela • 100g banana prata c/ canela + 1 complemento abaixo", highlight: false },
           { time: "20h30", title: "Jantar Pré-Longão + Sobremesa", detail: "4 esfihas abertas (carne/frango) OU 100g macarrão (cru) com 1 lata de atum e molho • refri zero • 80g iogurte + 30g Whey • chá", highlight: true }
@@ -973,8 +1055,96 @@ export default async function handler(req, res) {
       };
     }
 
+    function makeRaceEveProtocol(raceInfo) {
+      const rName = raceInfo ? raceInfo.name : "Prova";
+      return {
+        key: "race_eve",
+        dayLabel: `Sábado • Véspera de Prova (${rName})`,
+        badge: "Carb-Loading & Descanso",
+        targets: {
+          kcal: "~2.350 kcal",
+          carbs: "~280 g",
+          protein: "~150 g",
+          water: "3,5 L"
+        },
+        alerts: [
+          `Sem corrida intensa hoje: deixe as pernas 100% frescas para ${rName} amanhã.`,
+          "Priorize carboidratos de fácil digestão (arroz/macarrão) e evite frituras, gorduras pesadas e excesso de fibras à noite.",
+          "Separe o kit completo antes de dormir: tênis da prova, número de peito, relógio carregado e gel (se prova > 10 km)."
+        ],
+        meals: [
+          { time: "Manhã", title: "Café da Manhã", detail: "Shot matinal • 300ml leite semidesnatado + 300ml café • 2 ovos • 50g cuscuz (seco) (ou ~65g pão de sal) • frutas • 6g creatina + UC2", highlight: false },
+          { time: "12h30", title: "Almoço Pré-Prova", detail: "140g frango • 200g arroz • 50g feijão • Ômega 3 + D3/K2 (proteína fixa e digestão leve)", highlight: true },
+          { time: "16h30", title: "Lanche da Tarde", detail: "300ml leite/café • 100g banana prata c/ canela • 1 pct Magic Toast + 20g geleia caseira ou Doce de Leite Zero", highlight: false },
+          { time: "20h00", title: "Jantar Carb-Loading + Sobremesa", detail: "100–120g macarrão (cru) com atum/frango e molho leve OU 220g arroz + 120g carne magra • 80g iogurte + 30g Whey • dormir cedo", highlight: true }
+        ],
+        gels: [],
+        alternatives: [
+          {
+            title: "Checklist da Véspera",
+            items: [
+              "Hidratação fracionada ao longo do dia (3,5L água)",
+              "Conferir carga do Garmin e configurar alerta de ritmo alvo",
+              "Zero bebidas alcoólicas e evitar alimentos desconhecidos"
+            ]
+          }
+        ]
+      };
+    }
+
+    function makeRaceDayProtocol(raceName, raceDistKm, raceShoe) {
+      const isOver10k = (raceDistKm || 0) > 10;
+      const raceGels = isOver10k
+        ? [
+            { moment: "35 min de prova", item: "1x VO2 C30 Banana", note: "31g carbo • 0mg cafeína" },
+            { moment: "1h05 de prova", item: "1x Z2+ Energy Lime", note: "25g carbo • 200mg sódio • 100mg cafeína" }
+          ]
+        : [
+            { moment: "15 min antes da largada (opcional)", item: "1x Bananinha Tachão ou 1/2 VO2 C30", note: "Energia rápida se sentir necessidade • água na largada" }
+          ];
+      return {
+        key: "race_day",
+        dayLabel: `Dia de Prova • ${raceName}${raceDistKm ? ` (${raceDistKm} km)` : ""}`,
+        badge: raceShoe ? `Prova • ${raceShoe}` : "Modo Competição",
+        targets: {
+          kcal: "Foco Performance",
+          carbs: "~70–90g pré",
+          protein: "~150 g",
+          water: "Hidratação Pós"
+        },
+        alerts: [
+          `Dia de ${raceName}! Tome café 75–90 min antes da largada apenas com alimentos já testados nos longões.`,
+          "Pó de beterraba (5–10g) junto do café ~90 min antes ajuda na vasodilatação e percepção de esforço.",
+          isOver10k
+            ? "Leve os géis no bolso/cinto e tome 2–3 goles de água nos postos após cada gel."
+            : "Em provas até 10 km, largue controlado no 1º km para evitar quebra no terço final."
+        ],
+        meals: [
+          { time: "90 min antes", title: "Café Pré-Prova", detail: "200ml café • 100g banana prata + 1 col. sopa (21g) mel • 1 pct Magic Toast + 1 col. sopa (20g) geleia caseira • 1 Paçoquita • 5–10g pó de beterraba • 6g creatina + UC2", highlight: true },
+          { time: "Durante a Prova", title: "Estratégia Intra-Prova", detail: isOver10k ? "Protocolo de géis + água nos postos de hidratação" : "Pequenos goles de água nos postos; ritmo progressivo", highlight: true },
+          { time: "Pós-Prova", title: "Almoço de Recuperação", detail: "Livre comemorativo com boa proteína + carboidrato para repor glicogênio e sódio", highlight: false }
+        ],
+        gels: raceGels,
+        alternatives: [
+          {
+            title: "Protocolo Pós-Prova",
+            items: [
+              "Reponha 500–800ml de água/isotônico nas primeiras 2h após cruzar a linha",
+              "Almoço livre merecido priorizando carne/frango + carboidratos",
+              "Caminhada leve à tarde acelera a remoção de lactato"
+            ]
+          }
+        ]
+      };
+    }
+
     let todayProtocol;
-    if (dayOfWeek === 6) {
+    if (todayRaceInfo) {
+      const rShoe = (todayWorkout.recommendedShoe && todayWorkout.recommendedShoe.shoe) || todayRaceInfo.shoe;
+      todayProtocol = makeRaceDayProtocol(todayRaceInfo.name, todayRaceInfo.distanceKm, rShoe);
+    } else if (dayOfWeek === 6 && todayEvents.length === 0 && tomorrowRaceInfo) {
+      todayProtocol = makeRaceEveProtocol(tomorrowRaceInfo);
+    } else if (dayOfWeek === 6) {
       todayProtocol = makeSaturdayProtocol(todayDistKm);
     } else if (dayOfWeek === 5) {
       todayProtocol = makeFridayProtocol();
@@ -1016,7 +1186,11 @@ export default async function handler(req, res) {
 
     // AI Coach recommendation dynamic rule-engine
     let coachAdvice = "";
-    if (tsb >= -10 && tsb <= 5) {
+    if (todayRaceInfo) {
+      coachAdvice = `Dia de **${todayRaceInfo.name}**! (TSB: ${tsb > 0 ? "+" : ""}${tsb}, FC Repouso: ${restingHR} bpm). Execute o café pré-prova 90 min antes, respeite o pace inicial planejado e confie no bloco construído.`;
+    } else if (dayOfWeek === 6 && todayEvents.length === 0 && tomorrowRaceInfo) {
+      coachAdvice = `Véspera de **${tomorrowRaceInfo.name}** (TSB: ${tsb > 0 ? "+" : ""}${tsb}, FC Repouso: ${restingHR} bpm). Sem corrida pesada hoje: capriche na hidratação, faça o carb-loading leve no jantar e durma cedo.`;
+    } else if (tsb >= -10 && tsb <= 5) {
       coachAdvice = `Equilíbrio fisiológico estável hoje (TSB: ${tsb > 0 ? "+" : ""}${tsb}, FC Repouso: ${restingHR} bpm). ${dayOfWeek === 5 ? "Sem corrida hoje: foque no carb-loading leve do jantar para o longão de amanhã." : `Prontidão ótima para cumprir **${todayWorkout.name}**.`} ${todayWorkout.warmup ? `Inclua o **${todayWorkout.warmup}** antes da parte principal.` : ""}`;
     } else if (tsb < -15) {
       coachAdvice = `Atenção à fadiga aguda acumulada (TSB: ${tsb}). Segure o pace na zona confortável, garanta o intra-treino e capricho na hidratação (3,5L).`;
@@ -1047,6 +1221,7 @@ export default async function handler(req, res) {
         formBadge,
         formNote
       },
+      raceCountdowns,
       todayWorkout,
       shoeRotation,
       dailyProtocol,
