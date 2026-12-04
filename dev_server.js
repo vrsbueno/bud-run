@@ -66,17 +66,26 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 2. PWA static assets (/manifest.json & /icon.svg)
-  if (pathname === '/manifest.json' || pathname === '/icon.svg') {
+  // 2. PWA & Favicon static assets
+  const staticAssets = {
+    '/manifest.json': 'application/manifest+json; charset=utf-8',
+    '/icon.svg': 'image/svg+xml',
+    '/icon-512.png': 'image/png',
+    '/icon-192.png': 'image/png',
+    '/favicon.png': 'image/png',
+    '/icon-maskable-512.png': 'image/png',
+    '/icon-maskable-192.png': 'image/png',
+    '/apple-touch-icon.png': 'image/png'
+  };
+  if (staticAssets[pathname]) {
     const assetPath = path.join(__dirname, pathname.slice(1));
-    const mimeType = pathname === '/manifest.json' ? 'application/manifest+json; charset=utf-8' : 'image/svg+xml';
-    fs.readFile(assetPath, 'utf-8', (err, content) => {
+    fs.readFile(assetPath, (err, content) => {
       if (err) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('Arquivo não encontrado: ' + pathname);
         return;
       }
-      res.writeHead(200, { 'Content-Type': mimeType });
+      res.writeHead(200, { 'Content-Type': staticAssets[pathname] });
       res.end(content);
     });
     return;
