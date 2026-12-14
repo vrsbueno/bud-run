@@ -1,0 +1,11 @@
+{
+  "name": "bud-run",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev_server.js",
+    "test": "node --test tests/engines.test.js"
+  }
+}
+

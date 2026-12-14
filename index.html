@@ -12,1304 +12,331 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
   <title>BUD Run • Painel do Atleta - Victor Rafael</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card-bg: #1e293b;
-      --card-bg-light: #24344d;
-      --border: #334155;
-      --primary: #38bdf8;
-      --accent: #10b981;
-      --warning: #f59e0b;
-      --gold: #fbbf24;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    html { scroll-behavior: smooth; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background-color: var(--bg); color: var(--text); padding: 16px; padding-bottom: 36px; max-width: 900px; margin: 0 auto; }
-    .section-anchor { scroll-margin-top: 62px; }
-    
-    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 12px; }
-    .header-brand { display: flex; align-items: center; gap: 11px; }
-    .header-logo { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgba(0, 191, 165, 0.25)); }
-    .header h1 { font-size: 20px; font-weight: 700; color: var(--primary); }
-    .header .subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; text-transform: capitalize; }
-    .header .status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--accent); background: rgba(16, 185, 129, 0.12); padding: 5px 10px; border-radius: 9999px; white-space: nowrap; }
-
-    /* Barra sticky de acesso rápido */
-    .quick-nav { position: sticky; top: 8px; z-index: 45; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 7px 10px; margin-bottom: 16px; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px); border: 1px solid rgba(51, 65, 85, 0.85); border-radius: 9999px; box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45); }
-    .quick-nav::-webkit-scrollbar { display: none; }
-    .quick-nav-pill { flex: 0 0 auto; text-decoration: none; font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 10px; border-radius: 9999px; transition: all 0.15s ease; white-space: nowrap; }
-    .quick-nav-pill:hover, .quick-nav-pill.active { color: var(--primary); background: rgba(56, 189, 248, 0.14); }
-
-    .refresh-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9999px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12); color: var(--primary); font-size: 14px; font-weight: 800; cursor: pointer; transition: all 0.15s ease; }
-    .refresh-btn:hover { background: rgba(56, 189, 248, 0.24); }
-    .refresh-btn.spinning { animation: spin 0.8s linear infinite; opacity: 0.85; pointer-events: none; }
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-    .section-title { font-size: 14px; font-weight: 700; color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-
-    /* Grid de Recordes Pessoais */
-    .pr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
-    .pr-card { background: linear-gradient(145deg, #1e293b, #151f30); border: 1px solid #334155; border-radius: 12px; padding: 14px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
-    .pr-card::before { content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--gold); }
-    .pr-card .dist { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-    .pr-card .time { font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 2px; }
-    .pr-card .pace { font-size: 12px; color: var(--primary); font-weight: 600; margin-bottom: 4px; }
-    .pr-card .date { font-size: 10px; color: var(--muted); margin-bottom: 10px; }
-    
-    /* Box secundária destacando a Esteira com quebra de linha elegante */
-    .pr-split-box { background: rgba(15, 23, 42, 0.6); border-top: 1px dashed rgba(51, 65, 85, 0.8); padding-top: 8px; margin-top: auto; font-size: 11px; }
-    .pr-split-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-    .pr-split-title { font-size: 11px; font-weight: 700; color: var(--muted); }
-    .pr-split-time { font-size: 13px; font-weight: 800; color: #e2e8f0; }
-    .pr-split-line { font-size: 11px; color: var(--primary); font-weight: 600; margin-bottom: 2px; }
-    .pr-split-date { font-size: 10px; color: var(--muted); }
-    .pr-split-empty { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 2px; }
-
-    .pr-card.target::before { background: var(--primary); }
-    .pr-card.target .dist { color: var(--primary); }
-
-    /* Grid de Métricas do Dia */
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; position: relative; }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
-    .card .title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0; }
-    .card .value { font-size: 24px; font-weight: 700; margin-bottom: 2px; }
-    .card .sub { font-size: 11px; color: var(--muted); }
-    .status-optimal { color: var(--accent); }
-
-    /* Caixa suspensa (Tooltip / Popover) das métricas */
-    .info-wrap { position: relative; display: inline-flex; align-items: center; }
-    .info-btn { width: 17px; height: 17px; border-radius: 50%; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); color: var(--muted); font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; transition: all 0.15s ease; }
-    .info-btn:hover, .info-wrap.open .info-btn { border-color: var(--primary); color: var(--primary); background: rgba(56, 189, 248, 0.12); }
-    .info-popover { display: none; position: absolute; top: calc(100% + 8px); right: -6px; width: 230px; background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 10px; padding: 10px 12px; font-size: 11px; line-height: 1.45; color: #e2e8f0; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); z-index: 60; text-transform: none; letter-spacing: normal; font-weight: 400; }
-    .info-popover strong { color: var(--primary); display: block; margin-bottom: 4px; font-size: 11px; }
-    .info-wrap:hover .info-popover, .info-wrap.open .info-popover { display: block; }
-    @media (max-width: 520px) {
-      .info-popover { right: -10px; width: 210px; }
-      .info-popover.popover-left { left: -6px; right: auto; }
-    }
-
-    /* Treino de Hoje Card Detalhado */
-    .workout-card { background: linear-gradient(145deg, #1e293b, #19263a); border: 1px solid rgba(56, 189, 248, 0.4); }
-    .workout-title { font-size: 16px; font-weight: 700; color: var(--primary); margin-bottom: 4px; line-height: 1.3; }
-    .workout-meta { font-size: 12px; color: #e2e8f0; font-weight: 600; margin-bottom: 6px; }
-    .warmup-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
-    .shoe-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: rgba(16, 185, 129, 0.14); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.35); padding: 3px 8px; border-radius: 6px; font-weight: 700; margin-top: 5px; }
-
-    /* Card de Tênis Sugerido & Rodízio Semanal */
-    .shoe-card { background: linear-gradient(145deg, #162235, #111b2b); border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
-    .shoe-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .shoe-title { font-size: 14px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
-    .shoe-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .shoe-highlight { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-    .shoe-hl-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); margin-bottom: 2px; }
-    .shoe-hl-name { font-size: 17px; font-weight: 800; color: #fff; }
-    .shoe-hl-meta { font-size: 12px; color: #cbd5e1; text-align: right; }
-    .shoe-hl-meta strong { color: var(--primary); display: block; }
-    .shoe-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; }
-    .shoe-item { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(51, 65, 85, 0.75); border-radius: 9px; padding: 9px 11px; }
-    .shoe-item.is-today { border-color: var(--accent); background: rgba(16, 185, 129, 0.08); }
-    .shoe-item-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--muted); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; }
-    .shoe-item-workout { font-size: 11px; color: #cbd5e1; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .shoe-item-shoe { font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 2px; }
-    .shoe-item-reason { font-size: 10px; color: var(--primary); }
-    .shoe-rules-details { margin-top: 10px; background: rgba(15, 23, 42, 0.45); border: 1px dashed rgba(51, 65, 85, 0.85); border-radius: 8px; padding: 8px 11px; font-size: 11px; color: var(--muted); }
-    .shoe-rules-details summary { cursor: pointer; font-weight: 700; color: var(--gold); outline: none; }
-    .shoe-rules-list { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 5px 12px; list-style: none; }
-    .shoe-rules-list li { color: #cbd5e1; line-height: 1.4; }
-    .shoe-rules-list li strong { color: #fff; }
-
-    /* Coach Box */
-    .coach-box { background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(16, 185, 129, 0.06)); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    .coach-box h2 { font-size: 14px; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-    .coach-box p { font-size: 13px; line-height: 1.55; color: #e2e8f0; }
-
-    /* Resumo Estratégico (dentro de .global-card) */
-    .goal-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 12px; }
-    .goal-item { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(51, 65, 85, 0.75); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.4; color: #e2e8f0; }
-    .goal-item strong { color: #fff; display: block; font-size: 12px; margin-bottom: 2px; }
-
-    /* Protocolo do Dia (Treino + Nutrição + Géis) */
-    .protocol-card { background: linear-gradient(145deg, #1a2639, #131d2e); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 14px; padding: 16px; margin-bottom: 24px; }
-    .protocol-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .protocol-title-wrap { display: flex; flex-direction: column; gap: 3px; }
-    .protocol-heading { font-size: 15px; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 6px; }
-    .protocol-sub { font-size: 12px; color: #e2e8f0; font-weight: 600; }
-    .protocol-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .proto-pill { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 9999px; cursor: pointer; transition: all 0.15s ease; }
-    .proto-pill:hover { border-color: var(--primary); color: var(--text); }
-    .proto-pill.active { background: rgba(16, 185, 129, 0.18); border-color: var(--accent); color: var(--accent); }
-
-    .macro-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .macro-pill { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(51, 65, 85, 0.8); border-radius: 8px; padding: 8px 10px; }
-    .macro-label { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
-    .macro-val { font-size: 14px; font-weight: 800; color: #fff; margin-top: 2px; }
-
-    .protocol-alerts { background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
-    .protocol-alerts-title { font-size: 11px; font-weight: 700; color: var(--warning); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
-    .protocol-alerts ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
-    .protocol-alerts li { font-size: 12px; line-height: 1.45; color: #e2e8f0; padding-left: 14px; position: relative; }
-    .protocol-alerts li::before { content: "•"; color: var(--warning); font-weight: 900; position: absolute; left: 0; }
-
-    .meal-list { display: flex; flex-direction: column; gap: 8px; }
-    .meal-row { display: grid; grid-template-columns: 78px 1fr; gap: 10px; align-items: start; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(51, 65, 85, 0.65); border-radius: 8px; padding: 9px 12px; }
-    .meal-row.is-key { border-left: 3px solid var(--accent); }
-    .meal-row.is-next { border-color: rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.08); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2) inset; }
-    .meal-time { font-size: 11px; font-weight: 800; color: var(--primary); padding-top: 2px; }
-    .meal-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
-    .meal-title { font-size: 12px; font-weight: 700; color: #fff; }
-    .meal-next-badge { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary); background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); padding: 2px 6px; border-radius: 9999px; }
-    .meal-detail { font-size: 12px; color: #cbd5e1; line-height: 1.45; white-space: pre-line; }
-    .meal-note { margin-top: 7px; font-size: 11px; color: #e2e8f0; background: rgba(30, 41, 59, 0.9); border: 1px dashed rgba(251, 191, 36, 0.45); border-radius: 7px; padding: 6px 10px; line-height: 1.4; }
-    .meal-note strong { color: var(--gold); }
-
-    .gel-box { margin-top: 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 10px 12px; }
-    .gel-box-title { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
-    .gel-step { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed rgba(51, 65, 85, 0.6); }
-    .gel-step:last-child { border-bottom: none; }
-    .gel-moment { font-weight: 700; color: #fff; }
-    .gel-item { font-weight: 700; color: var(--accent); }
-    .gel-note { color: var(--muted); font-size: 11px; }
-
-    .alt-details { margin-top: 12px; background: rgba(15, 23, 42, 0.45); border: 1px dashed rgba(51, 65, 85, 0.85); border-radius: 10px; padding: 9px 12px; }
-    .alt-details summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--gold); outline: none; list-style-position: inside; }
-    .alt-grid { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-    .alt-box { background: rgba(15, 23, 42, 0.55); border: 1px dashed rgba(51, 65, 85, 0.9); border-radius: 10px; padding: 10px 12px; }
-    .alt-title { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 7px; }
-    .alt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .alt-chip { font-size: 11px; color: #e2e8f0; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(51, 65, 85, 0.9); padding: 4px 8px; border-radius: 6px; line-height: 1.3; }
-
-    @media (max-width: 520px) {
-      .meal-row { grid-template-columns: 1fr; gap: 3px; }
-    }
-
-    /* Seção de Volume Semanal (Mês Anterior & Atual) */
-    .volume-container { margin-bottom: 24px; }
-    .volume-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
-    .volume-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .volume-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); padding-bottom: 8px; }
-    .volume-month { font-size: 14px; font-weight: 700; color: #fff; }
-    .volume-total { font-size: 13px; font-weight: 700; color: var(--accent); background: rgba(16, 185, 129, 0.12); padding: 3px 8px; border-radius: 6px; }
-    
-    .week-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 12px; }
-    .week-name { color: var(--muted); flex: 1.2; }
-    .week-bar-container { flex: 1.3; margin: 0 10px; height: 6px; background: rgba(51, 65, 85, 0.6); border-radius: 3px; overflow: hidden; }
-    .week-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 3px; }
-    .week-val { font-weight: 700; color: var(--text); min-width: 55px; text-align: right; }
-
-    /* Histórico de Cargas dos Últimos 6 Meses */
-    .history-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 24px; }
-    .history-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 10px; }
-    .history-item { background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(51, 65, 85, 0.7); border-radius: 8px; padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-    .history-bar-wrap { width: 100%; height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 6px; background: rgba(30, 41, 59, 0.45); border-radius: 6px; padding: 4px 12px 0; }
-    .history-bar-fill { width: 100%; max-width: 34px; min-height: 6px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--primary), rgba(56, 189, 248, 0.45)); transition: height 0.35s ease; }
-    .history-bar-fill.is-peak { background: linear-gradient(180deg, var(--accent), rgba(16, 185, 129, 0.5)); }
-    .history-month { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
-    .history-km { font-size: 15px; font-weight: 800; color: var(--primary); margin-bottom: 2px; }
-    .history-runs { font-size: 10px; color: var(--muted); }
-
-    /* Tabela de Atividades */
-    .table-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; margin-bottom: 24px; }
-    .table-header-box { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .table-container h3 { font-size: 14px; color: var(--text); }
-    .table-subtitle { font-size: 11px; color: var(--muted); }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 450px; }
-    th { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 600; }
-    td { padding: 10px 8px; border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
-    .badge { padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; background: rgba(56, 189, 248, 0.15); color: var(--primary); }
-    .badge-week { padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
-    .badge-current { background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-last { background: rgba(148, 163, 184, 0.12); color: var(--muted); border: 1px solid rgba(148, 163, 184, 0.2); }
-
-    @media (max-width: 560px) {
-      .table-container { overflow-x: visible; padding: 14px; }
-      table { min-width: 0; }
-      thead { display: none; }
-      tbody { display: flex; flex-direction: column; gap: 10px; }
-      tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(51, 65, 85, 0.75); border-radius: 10px; padding: 10px 12px; }
-      tbody td { border-bottom: none; padding: 0; }
-      tbody td.col-period { grid-column: 1 / 3; display: flex; align-items: center; }
-      tbody td.col-date { grid-column: 3; text-align: right; color: var(--muted); font-size: 11px; font-weight: 700; }
-      tbody td.col-name { grid-column: 1 / -1; font-weight: 700; color: #fff; font-size: 13px; padding: 2px 0 4px; border-bottom: 1px dashed rgba(51, 65, 85, 0.65); }
-      tbody td.col-time, tbody td.col-dist, tbody td.col-hr { font-size: 12px; font-weight: 700; color: #e2e8f0; }
-      tbody td.col-time::before, tbody td.col-dist::before, tbody td.col-hr::before { content: attr(data-label); display: block; font-size: 9px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 1px; }
-      tbody td[colspan] { grid-column: 1 / -1; text-align: center; }
-    }
-
-    /* Análise Geral Global (Final da Página) */
-    .global-card { background: linear-gradient(145deg, #1a2436, #131b2b); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 18px; margin-bottom: 24px; }
-    .global-card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); padding-bottom: 10px; }
-    .global-card-title { font-size: 14px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
-    .global-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    .global-box { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(51, 65, 85, 0.75); border-radius: 10px; padding: 12px; }
-    .global-box h4 { font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
-    .global-box ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .global-box li { font-size: 12px; color: #cbd5e1; line-height: 1.45; padding-left: 12px; position: relative; }
-    .global-box li::before { content: "•"; color: var(--primary); font-weight: 900; position: absolute; left: 0; }
-    .global-box li strong { color: #fff; }
-
-    /* Botão e Pop-up (Modal) da Ficha de Musculação */
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
-    .gym-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--primary); background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4); padding: 5px 11px; border-radius: 9999px; cursor: pointer; white-space: nowrap; transition: all 0.15s ease; }
-    .gym-btn:hover { background: rgba(56, 189, 248, 0.22); transform: translateY(-1px); }
-
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px); z-index: 100; padding: 16px; align-items: center; justify-content: center; }
-    .modal-backdrop.open { display: flex; }
-    .modal-box { background: #162032; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 14px; width: 100%; max-width: 620px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); background: #111827; }
-    .modal-title { font-size: 15px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 6px; }
-    .modal-close { background: rgba(51, 65, 85, 0.5); border: 1px solid var(--border); color: #e2e8f0; width: 28px; height: 28px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-    .modal-close:hover { border-color: var(--primary); color: var(--primary); }
-    .modal-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px 8px; border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
-    .modal-body { padding: 14px 16px 18px; overflow-y: auto; }
-    .gym-note { font-size: 11px; color: var(--gold); background: rgba(251, 191, 36, 0.08); border: 1px dashed rgba(251, 191, 36, 0.35); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.4; }
-    .gym-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 0; }
-    .gym-table th { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; }
-    .gym-table td { padding: 8px; border-bottom: 1px solid rgba(51, 65, 85, 0.45); color: #e2e8f0; }
-    .gym-table td:first-child { font-weight: 600; color: #fff; }
-    .gym-table tr:last-child td { border-bottom: none; }
-    .gym-conditional-box { margin-top: 12px; background: rgba(251, 191, 36, 0.08); border: 1px dashed rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 10px 12px; }
-    .gym-conditional-title { font-size: 11px; font-weight: 800; color: var(--gold); margin-bottom: 6px; }
-    .gym-conditional-box .gym-table td { color: #fde68a; border-bottom: 1px solid rgba(251, 191, 36, 0.2); }
-    .gym-conditional-box .gym-table td:first-child { color: var(--gold); }
-    .gym-conditional-box .gym-table tr:last-child td { border-bottom: none; }
-    
-    /* Contagem Regressiva — Próximas Provas */
-    .countdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 24px; }
-    .countdown-card { background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.9)); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
-    .countdown-card.soon { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 0 18px rgba(16, 185, 129, 0.12); }
-    .countdown-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .countdown-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary); background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28); padding: 2px 7px; border-radius: 999px; }
-    .countdown-card.soon .countdown-badge { color: var(--accent); background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
-    .countdown-date { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .countdown-name { font-size: 14px; font-weight: 800; color: #fff; line-height: 1.25; }
-    .countdown-days { font-size: 24px; font-weight: 900; color: var(--primary); line-height: 1.1; margin: 2px 0; }
-    .countdown-card.soon .countdown-days { color: var(--accent); }
-    .countdown-days span { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .countdown-meta { font-size: 11px; color: #cbd5e1; line-height: 1.35; }
-    .countdown-shoe { font-size: 11px; color: var(--gold); font-weight: 600; }
-
-    .footer { text-align: center; font-size: 11px; color: var(--muted); }
-  </style>
+  <link rel="stylesheet" href="/styles.css?v=12">
 </head>
 <body>
-  <div class="header">
+  <header class="header">
     <div class="header-brand">
       <img src="/icon-192.png?v=3" alt="BUD Run" class="header-logo" width="40" height="40">
       <div>
-        <h1>Painel de Treinamento</h1>
-        <div class="subtitle" id="headerSubtitle">Victor Rafael • Horário de Brasília</div>
+        <h1>BUD Run • Painel do Atleta</h1>
+        <div class="subtitle" id="headerSubtitle">Victor Rafael • Horário de Brasília (America/Sao_Paulo)</div>
       </div>
     </div>
     <div class="header-actions">
-      <button type="button" class="gym-btn" id="openGymModalBtn">🏋️‍♂️ Ficha Academia</button>
+      <button type="button" class="pill-btn" id="privacyToggleBtn" title="Ocultar ou mostrar dados pessoais de saúde">🔒 Modo Privado</button>
+      <button type="button" class="pill-btn" id="openCheckinBtn">📋 Check-in 15s</button>
+      <button type="button" class="pill-btn" id="scrollGymBtn">🏋️‍♂️ Musculação</button>
       <div class="status" id="syncStatus">
-        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent);"></span>
-        <span id="syncText">Sincronizado</span>
+        <span class="sync-dot"></span>
+        <span id="syncText">Aguardando sincronização...</span>
       </div>
-      <button type="button" class="refresh-btn" id="refreshBtn" title="Atualizar dados agora" aria-label="Atualizar dados agora">↻</button>
+      <button type="button" class="refresh-btn" id="refreshBtn" title="Sincronizar agora" aria-label="Sincronizar agora">↻</button>
     </div>
-  </div>
+  </header>
 
   <nav class="quick-nav" aria-label="Navegação rápida">
     <a class="quick-nav-pill active" href="#secHoje">Hoje</a>
-    <a class="quick-nav-pill" href="#protocolCard">Protocolo</a>
-    <a class="quick-nav-pill" href="#shoeCard">Tênis</a>
-    <a class="quick-nav-pill" href="#raceCountdownSection">Provas</a>
-    <a class="quick-nav-pill" href="#secPRs">Recordes</a>
-    <a class="quick-nav-pill" href="#secVolume">Volume</a>
-    <a class="quick-nav-pill" href="#secAtividades">Atividades</a>
+    <a class="quick-nav-pill" href="#secGraficos">Gráficos</a>
+    <a class="quick-nav-pill" href="#secNutricao">Nutrição</a>
+    <a class="quick-nav-pill" href="#secCorrida">Corrida &amp; Metas</a>
+    <a class="quick-nav-pill" href="#secTenis">Tênis</a>
+    <a class="quick-nav-pill" href="#secMusculacao">Musculação</a>
+    <a class="quick-nav-pill" href="#secSaude">Suplementos &amp; Estratégia</a>
   </nav>
 
-  <!-- PRONTIDÃO DO DIA & PRÓXIMO TREINO -->
-  <div class="grid section-anchor" id="secHoje">
-    <div class="card">
-      <div class="card-head">
-        <div class="title">FC Repouso</div>
-        <div class="info-wrap">
-          <button type="button" class="info-btn" aria-label="O que é FC Repouso?">?</button>
-          <div class="info-popover popover-left">
-            <strong>Frequência Cardíaca de Repouso</strong>
-            Batimentos em repouso absoluto ao acordar. Estável ou baixa (~50 bpm) indica boa recuperação. Se subir 5+ bpm acima do normal, pode sinalizar fadiga, sono ruim ou estresse.
-          </div>
-        </div>
-      </div>
-      <div class="value" id="valRestingHR">50 <span style="font-size: 13px; font-weight: normal; color: var(--muted);">bpm</span></div>
-      <div class="sub status-optimal" id="subRestingHR">✓ Estável e recuperada</div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="title">Forma (TSB)</div>
-        <div class="info-wrap">
-          <button type="button" class="info-btn" aria-label="O que é Forma (TSB)?">?</button>
-          <div class="info-popover">
-            <strong>Forma / Saldo de Prontidão (TSB)</strong>
-            Diferença entre Fitness e Fadiga (CTL − ATL).<br>
-            • <b>-10 a +5:</b> Equilibrado para treinar.<br>
-            • <b>Abaixo de -15:</b> Fadiga alta (alivie o ritmo).<br>
-            • <b>Acima de +5:</b> Descansado (ideal para provas).
-          </div>
-        </div>
-      </div>
-      <div class="value status-optimal" id="valTSB">0.0</div>
-      <div class="sub" id="subTSB">Neutro / Equilibrado</div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="title">Fitness / Fadiga</div>
-        <div class="info-wrap">
-          <button type="button" class="info-btn" aria-label="O que é Fitness e Fadiga?">?</button>
-          <div class="info-popover">
-            <strong>CTL (Fitness) / ATL (Fadiga)</strong>
-            • <b>CTL:</b> Carga média dos últimos 42 dias (seu condicionamento de base).<br>
-            • <b>ATL:</b> Carga dos últimos 7 dias (cansaço recente).<br>
-            O objetivo é subir o CTL gradualmente sem disparar demais o ATL.
-          </div>
-        </div>
-      </div>
-      <div class="value" id="valFitness">0.4 <span style="font-size: 13px; font-weight: normal; color: var(--muted);">/ 1.6</span></div>
-      <div class="sub" id="subFitness">CTL / ATL Atual</div>
-    </div>
-    <div class="card workout-card">
-      <div class="card-head">
-        <div class="title">Próximo Treino</div>
-      </div>
-      <div class="workout-title" id="valTodayWorkout">Carregando...</div>
-      <div class="workout-meta" id="subTodayWorkout">-</div>
-      <div id="warmupTagContainer"></div>
-      <div id="shoeTagContainer"></div>
-    </div>
+  <!-- STATUS POR ENDPOINT DA API -->
+  <div class="api-status-bar" id="apiStatusBar">
+    <span id="apiSyncInfo">Sincronização Intervals.icu (fuso Brasília) • Verificando...</span>
+    <div class="api-ep-list" id="apiEndpointsList"></div>
   </div>
 
-  <!-- PARECER DO TREINADOR IA -->
-  <div class="coach-box">
-    <h2>🤖 Análise Rápida do Especialista</h2>
-    <p id="coachText">
-      Carregando análise e prontidão em tempo real...
-    </p>
+  <!-- ALERTAS DE PROGRESSÃO DE VOLUME (>10%) -->
+  <div class="alert-banner" id="volumeAlertsBanner" style="display: none;">
+    <div class="alert-banner-title">⚠️ Atenção na Progressão de Carga / Volume</div>
+    <ul id="volumeAlertsList"></ul>
   </div>
 
-  <!-- PROTOCOLO DO DIA (TREINO + NUTRIÇÃO + GÉIS) -->
-  <div class="protocol-card section-anchor" id="protocolCard">
-    <div class="protocol-top">
-      <div class="protocol-title-wrap">
-        <div class="protocol-heading">🎯 Protocolo do Dia <span class="badge-week badge-current" id="protoBadge" style="margin-left: 4px;">Carregando</span></div>
-        <div class="protocol-sub" id="protoDayLabel">Sincronizando rotina de hoje...</div>
+  <!-- P1.1 TOPO EXECUTIVO PRÉ-TREINO: 3 DECISÕES EM 10 SEGUNDOS -->
+  <section id="secHoje" class="section-anchor">
+    <div class="section-head">
+      <div class="section-title">⚡ Decisão Pré-Treino de Hoje</div>
+      <div class="section-meta" id="metaConfigHoje">Parâmetros atualizados em -</div>
+    </div>
+    <div class="exec-grid">
+      <!-- DECISÃO 1: PRONTIDÃO -->
+      <article class="exec-card" id="cardReadiness">
+        <div class="exec-kicker">
+          <span>1. Prontidão do Corpo</span>
+          <span class="sem-badge" id="readinessBadge">Verificando</span>
+        </div>
+        <div class="exec-line-verdict" id="readinessVerdict">Sincronizando...</div>
+        <div class="exec-line-do" id="readinessAction">Aguarde a leitura de hoje.</div>
+        <div class="exec-line-warn" id="readinessWarn" style="display: none;"></div>
+        <details class="tech-details">
+          <summary>Ver detalhes</summary>
+          <div class="tech-body" id="readinessTechDetails">Aguardando dados...</div>
+        </details>
+      </article>
+
+      <!-- DECISÃO 2: TREINO & FOCO DO DIA -->
+      <article class="exec-card" id="cardWorkout">
+        <div class="exec-kicker">
+          <span>2. Treino &amp; Foco de Hoje</span>
+          <span class="tag-chip" id="workoutPhaseTag">Ciclo 16 sem</span>
+        </div>
+        <div class="exec-line-verdict" id="workoutName">-</div>
+        <div class="exec-line-do" id="workoutAction">Sincronizando treino de hoje...</div>
+        <div class="exec-line-warn" id="workoutWarn" style="display: none;"></div>
+        <details class="tech-details">
+          <summary>Ver detalhes do treino e semana</summary>
+          <div class="tech-body" id="workoutTechDetails">-</div>
+        </details>
+      </article>
+
+      <!-- DECISÃO 3: META NUTRICIONAL DO DIA -->
+      <article class="exec-card" id="cardNutrition">
+        <div class="exec-kicker">
+          <span>3. Meta Nutricional Hoje</span>
+          <span class="tag-chip green" id="nutriDayBadge">-</span>
+        </div>
+        <div class="exec-line-verdict sensitive-val" id="nutriKcalVal">-</div>
+        <div class="exec-line-do sensitive-val" id="nutriAction">Carregando macros do dia...</div>
+        <div class="exec-line-warn sensitive-val" id="nutriWarn" style="display: none;"></div>
+        <details class="tech-details">
+          <summary>Ver detalhes (g/kg, média semanal e creatina)</summary>
+          <div class="tech-body sensitive-val" id="nutriTechDetails">-</div>
+        </details>
+      </article>
+    </div>
+  </section>
+
+  <!-- P1.2 GRÁFICOS DE EVOLUÇÃO -->
+  <section id="secGraficos" class="panel-card section-anchor is-collapsed" data-collapsible="1">
+    <div class="section-head section-collapse-toggle">
+      <div class="section-title">📈 Painel de Evolução &amp; Tendências</div>
+      <div class="tabs-row" style="margin-bottom: 0;" id="pmcModeTabs">
+        <button type="button" class="tab-pill active" data-pmc="calibrated">Carga por Ritmo (rTSS)</button>
+        <button type="button" class="tab-pill" data-pmc="raw">Bruto Intervals (HRSS)</button>
       </div>
-      <div class="protocol-pills" id="protoPills">
-        <button type="button" class="proto-pill active" data-preset="today">Hoje</button>
-        <button type="button" class="proto-pill" data-preset="double">Seg/Ter/Qui</button>
-        <button type="button" class="proto-pill" data-preset="wednesday">Qua (Pernas)</button>
-        <button type="button" class="proto-pill" data-preset="friday">Sex (Pré-Longo)</button>
-        <button type="button" class="proto-pill" data-preset="saturday">Sáb (Longão)</button>
+    </div>
+    <div class="charts-grid" id="chartsGrid"></div>
+    <details class="alt-details" id="moreChartsDetails" style="margin-top: 12px;">
+      <summary>📊 Ver outros gráficos (Batimento de Repouso, Eficiência nos Longões e Sono)</summary>
+      <div class="charts-grid" id="extraChartsGrid" style="margin-top: 12px;"></div>
+    </details>
+  </section>
+
+  <!-- P0.4 + P0.5 PROTOCOLO NUTRICIONAL SINCRONIZADO -->
+  <section id="secNutricao" class="protocol-card section-anchor is-collapsed" data-collapsible="1">
+    <div class="protocol-top section-collapse-toggle">
+      <div class="protocol-heading">🍽️ Protocolo do Dia &amp; Nutrição <span class="tag-chip green" id="protoBadge">-</span></div>
+      <div class="tabs-row" style="margin-bottom: 0;" id="protoPills">
+        <button type="button" class="tab-pill active" id="protoPillToday" data-preset="today">Hoje</button>
+        <button type="button" class="tab-pill" data-preset="double">Seg/Ter/Qui</button>
+        <button type="button" class="tab-pill" data-preset="wednesday">Qua (Pernas)</button>
+        <button type="button" class="tab-pill" data-preset="friday">Sex (Pré-Longo)</button>
+        <button type="button" class="tab-pill" data-preset="saturday">Sáb (Longão)</button>
+        <button type="button" class="tab-pill" data-preset="sunday">Dom (Teto)</button>
       </div>
     </div>
+    <div class="protocol-sub" id="protoDayLabel" style="margin-bottom: 10px;">Sincronizando com o calendário...</div>
 
-    <div class="macro-strip" id="protoMacros">
-      <div class="macro-pill"><div class="macro-label">Calorias</div><div class="macro-val" id="macroKcal">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Carboidrato</div><div class="macro-val" id="macroCarbs" style="color: var(--primary);">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Proteína</div><div class="macro-val" id="macroProt" style="color: var(--accent);">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Água Alvo</div><div class="macro-val" id="macroWater">-</div></div>
+    <div class="macro-strip sensitive-val">
+      <div class="macro-pill"><div class="macro-label">Calorias (4P+4C+9G)</div><div class="macro-val" id="macroKcal">-</div><div class="macro-sub" id="macroKcalSub">-</div></div>
+      <div class="macro-pill"><div class="macro-label">Carboidrato</div><div class="macro-val" id="macroCarbs" style="color: var(--primary);">-</div><div class="macro-sub" id="macroCarbsKg">-</div></div>
+      <div class="macro-pill"><div class="macro-label">Proteína</div><div class="macro-val" id="macroProt" style="color: var(--accent);">-</div><div class="macro-sub" id="macroProtKg">-</div></div>
+      <div class="macro-pill"><div class="macro-label">Gordura</div><div class="macro-val" id="macroFat" style="color: var(--gold);">-</div><div class="macro-sub" id="macroFatKg">-</div></div>
+      <div class="macro-pill"><div class="macro-label">Água / Creatina</div><div class="macro-val" id="macroWater">-</div><div class="macro-sub" id="macroCreatine">Creatina 6 g/dia (café)</div></div>
     </div>
 
-    <div class="protocol-alerts" id="protoAlertsBox">
-      <div class="protocol-alerts-title">⚡ Pontos-Chave de Hoje</div>
-      <ul id="protoAlertsList">
-        <li>Carregando recomendações do dia...</li>
-      </ul>
+    <div class="daily-totals-strip sensitive-val" id="dailyTotalsStrip"></div>
+
+    <div class="protocol-alerts sensitive-val">
+      <div class="protocol-alerts-title" id="protoAlertsTitle">⚡ Pontos-Chave</div>
+      <ul id="protoAlertsList"></ul>
     </div>
 
-    <div class="meal-list" id="protoMealList">
-      <!-- Renderizado dinamicamente -->
-    </div>
+    <div class="meal-list sensitive-val" id="protoMealList"></div>
 
-    <div class="gel-box" id="protoGelBox" style="display: none;">
-      <div class="gel-box-title">🔋 Protocolo de Géis / Intra-Treino</div>
+    <div class="gel-box sensitive-val" id="protoGelBox" style="display: none;">
+      <div class="gel-box-title" id="protoGelTitle">🔋 Intra-Treino (g/h &amp; Sódio)</div>
       <div id="protoGelList"></div>
     </div>
 
-    <details class="alt-details" id="protoAltDetails" style="display: none;">
-      <summary>🔄 Ver opções de substituição e ajustes do FDS</summary>
+    <details class="alt-details sensitive-val" id="protoAltDetails" style="display: none;">
+      <summary>🔄 Ver substituições e fechamento da média semanal (Seg–Dom)</summary>
       <div class="alt-grid" id="protoAltGrid"></div>
+      <div id="weeklyNutritionBox" style="margin-top: 12px;"></div>
     </details>
-  </div>
+  </section>
 
-  <!-- TÊNIS SUGERIDO & RODÍZIO DA SEMANA -->
-  <div class="shoe-card section-anchor" id="shoeCard" style="display: none;">
-    <div class="shoe-header">
-      <div class="shoe-title">👟 Tênis Sugerido &amp; Rodízio da Semana</div>
-      <div class="shoe-badges">
-        <span class="badge-week badge-current" id="shoeWeekBadge">-</span>
-        <span class="badge-week badge-last">Sem repetição na semana</span>
+  <!-- P1.3 CORRIDA, METAS, PERIODIZAÇÃO, RECORDES & ATIVIDADES -->
+  <section id="secCorrida" class="panel-card section-anchor is-collapsed" data-collapsible="1">
+    <div class="section-head section-collapse-toggle">
+      <div class="section-title">🏃‍♂️ Corrida, Metas &amp; Histórico</div>
+      <div class="section-meta" id="metaRunning">-</div>
+    </div>
+
+    <div class="tabs-row" id="runningTabs">
+      <button type="button" class="tab-pill active" data-runtab="challenges">Desafios e 🏆 RP</button>
+      <button type="button" class="tab-pill" data-runtab="overview">Metas &amp; 16 Semanas</button>
+      <button type="button" class="tab-pill" data-runtab="activities">Tabela de Atividades</button>
+      <button type="button" class="tab-pill" data-runtab="volume">Volume Semanal &amp; Zonas</button>
+    </div>
+
+    <div id="runTabChallenges">
+      <div class="countdown-grid" id="raceCountdownGrid"></div>
+      <div class="pr-grid" id="prGridContainer"></div>
+    </div>
+
+    <div id="runTabOverview" style="display: none;">
+      <div class="two-col-grid" id="goalViabilityGrid" style="margin-bottom: 16px;"></div>
+      <div class="info-box" id="periodizationBox"></div>
+    </div>
+
+    <div id="runTabActivities" style="display: none;">
+      <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;" id="activitiesSubtitle">-</div>
+      <div class="table-wrap">
+        <table class="data-table activities-table">
+          <thead>
+            <tr>
+              <th>Período</th>
+              <th>Data</th>
+              <th>Treino</th>
+              <th>Tempo</th>
+              <th>Distância</th>
+              <th>Tênis usado</th>
+              <th>Elevação</th>
+              <th>Pace</th>
+            </tr>
+          </thead>
+          <tbody id="activitiesTableBody"></tbody>
+        </table>
       </div>
     </div>
-    <div class="shoe-highlight" id="shoeHighlightBox"></div>
+
+    <div id="runTabVolume" style="display: none;">
+      <div class="volume-grid">
+        <div class="volume-card">
+          <div class="volume-header">
+            <div style="font-weight:700; color:#fff;" id="prevMonthName">-</div>
+            <div class="tag-chip green" id="prevMonthTotal">-</div>
+          </div>
+          <div id="prevMonthWeeks"></div>
+        </div>
+        <div class="volume-card">
+          <div class="volume-header">
+            <div style="font-weight:700; color:#fff;" id="currMonthName">-</div>
+            <div class="tag-chip" id="currMonthTotal">-</div>
+          </div>
+          <div id="currMonthWeeks"></div>
+        </div>
+        <div class="volume-card" id="nextMonthCard">
+          <div class="volume-header">
+            <div style="font-weight:700; color:#fff;" id="nextMonthName">-</div>
+            <div class="tag-chip gold" id="nextMonthTotal">Planejado</div>
+          </div>
+          <div id="nextMonthWeeks"></div>
+        </div>
+      </div>
+      <div class="info-box" style="margin-bottom: 14px;">
+        <h4>📊 Volume Mensal (Escala Comum • Últimos 6 Meses + Mês Atual Parcial)</h4>
+        <div class="history-grid" id="sixMonthsGrid"></div>
+      </div>
+      <div class="info-box">
+        <h4>🎯 Zonas de Pace e FC (Derivadas dos Recordes Atuais + LTHR 177 bpm)</h4>
+        <div class="table-wrap">
+          <table class="data-table" id="zonesTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- P1.4 TÊNIS & VIDA ÚTIL -->
+  <section id="secTenis" class="panel-card section-anchor is-collapsed" data-collapsible="1">
+    <div class="section-head section-collapse-toggle">
+      <div class="section-title">👟 Tênis, Rodízio da Semana &amp; Vida Útil</div>
+      <div class="tag-chip" id="shoeWeekBadge">-</div>
+    </div>
+    <div id="shoeHighlightBox" class="exec-action" style="margin-bottom: 12px;"></div>
     <div class="shoe-grid" id="shoeScheduleGrid"></div>
-    <details class="shoe-rules-details">
-      <summary>📋 Ver regras da coleção (7 tênis)</summary>
-      <ul class="shoe-rules-list" id="shoeRulesList"></ul>
-    </details>
-  </div>
-
-  <!-- CONTAGEM REGRESSIVA — PRÓXIMAS PROVAS -->
-  <div id="raceCountdownSection" class="section-anchor" style="display: none;">
-    <div class="section-title">
-      🏁 Contagem Regressiva — Próximas Provas
+    <div class="info-box">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h4 style="margin:0;">Desgaste Acumulado &amp; Alerta de Troca</h4>
+        <span class="tag-chip green">Km automático pelo rodízio (base Strava 13/12)</span>
+      </div>
+      <div class="shoe-grid" id="shoeWearGrid"></div>
     </div>
-    <div class="countdown-grid" id="raceCountdownGrid"></div>
-  </div>
+  </section>
 
-  <!-- RECORDES PESSOAIS: RUA (GPS) COM DETALHAMENTO DE ESTEIRA NA BASE -->
-  <div class="section-title section-anchor" id="secPRs">
-    🏆 Melhores Marcas Pessoais (Recordes)
-  </div>
-
-  <div class="pr-grid" id="prGridContainer">
-    <!-- Card 1k -->
-    <div class="pr-card">
-      <div>
-        <div class="dist">Melhor 1 km</div>
-        <div class="time">4'40"</div>
-        <div class="pace">Ritmo: 4'40" /km</div>
-        <div class="date">📍 Rua (GPS) • 08/11/2026</div>
-      </div>
-      <div class="pr-split-box">
-        <div class="pr-split-header">
-          <span class="pr-split-title">⚡ Esteira</span>
-          <span class="pr-split-time">4'32"</span>
-        </div>
-        <div class="pr-split-line">Ritmo: 4'32" /km</div>
-        <div class="pr-split-date">10/08/2026</div>
-      </div>
+  <!-- MUSCULAÇÃO: SOMENTE FICHA A/B/C -->
+  <section id="secMusculacao" class="panel-card section-anchor is-collapsed" data-collapsible="1">
+    <div class="section-head section-collapse-toggle">
+      <div class="section-title">🏋️‍♂️ Ficha de Musculação (A-B-C-A-B)</div>
+      <div class="section-meta" id="metaGym">-</div>
     </div>
-
-    <!-- Card 5k -->
-    <div class="pr-card">
-      <div>
-        <div class="dist">Melhor 5 km</div>
-        <div class="time">25:21</div>
-        <div class="pace">Ritmo: 5'04" /km</div>
-        <div class="date">📍 Rua (GPS) • 08/11/2026</div>
-      </div>
-      <div class="pr-split-box">
-        <div class="pr-split-header">
-          <span class="pr-split-title">⚡ Esteira</span>
-          <span class="pr-split-time">26:15</span>
-        </div>
-        <div class="pr-split-line">Ritmo: 5'15" /km</div>
-        <div class="pr-split-date">08/10/2026</div>
-      </div>
+    <div class="tabs-row" id="gymSeriesPills">
+      <button type="button" class="tab-pill active" data-series="A">Série A (Seg/Qui)</button>
+      <button type="button" class="tab-pill" data-series="B">Série B (Ter/Sex)</button>
+      <button type="button" class="tab-pill" data-series="C">Série C (Qua Pernas)</button>
     </div>
+    <div id="gymSheetContent"></div>
+  </section>
 
-    <!-- Card 10k -->
-    <div class="pr-card">
-      <div>
-        <div class="dist">Melhor 10 km</div>
-        <div class="time">55:29</div>
-        <div class="pace">Ritmo: 5'33" /km</div>
-        <div class="date">📍 Rua (GPS) • 19/09/2026</div>
-      </div>
-      <div class="pr-split-box">
-        <div class="pr-split-header">
-          <span class="pr-split-title">⚡ Esteira</span>
-          <span class="pr-split-time">56:53</span>
-        </div>
-        <div class="pr-split-line">Ritmo: 5'41" /km</div>
-        <div class="pr-split-date">05/09/2026</div>
-      </div>
+  <!-- CHECK-IN RÁPIDO, SUPLEMENTAÇÃO FIXA & ESTRATÉGIA GLOBAL -->
+  <section id="secSaude" class="panel-card section-anchor is-collapsed" data-collapsible="1">
+    <div class="section-head section-collapse-toggle">
+      <div class="section-title">🧬 Check-in Diário, Suplementação Fixa &amp; Estratégia Global</div>
+      <button type="button" class="btn-secondary" id="openCheckinFromSecBtn">📋 Check-in 15s</button>
     </div>
+    <div id="checkinSummaryBox" class="sensitive-val" style="margin-bottom: 14px;"></div>
+    <div id="fixedSupplementsBox" class="sensitive-val" style="margin-bottom: 14px;"></div>
+    <div id="globalStrategyBox" class="sensitive-val"></div>
+  </section>
 
-    <!-- Card 15k -->
-    <div class="pr-card">
-      <div>
-        <div class="dist">Melhor 15 km</div>
-        <div class="time">1:25:24</div>
-        <div class="pace">Ritmo: 5'42" /km</div>
-        <div class="date">📍 Rua (GPS) • 21/11/2026</div>
-      </div>
-      <div class="pr-split-box">
-        <div class="pr-split-header">
-          <span class="pr-split-title">⚡ Esteira</span>
-        </div>
-        <div class="pr-split-empty">Sem registro</div>
-      </div>
-    </div>
+  <footer class="footer" id="footerText">
+    BUD Run • Compilado em 13/12/2026 às 21:39 (BRT) • Atualizado automaticamente via Intervals.icu API
+  </footer>
 
-    <!-- Card 21k -->
-    <div class="pr-card target">
-      <div>
-        <div class="dist">Meia Maratona</div>
-        <div class="time" style="font-size: 20px; line-height: 26px; color: var(--primary);">Prova-Alvo</div>
-        <div class="pace" style="margin-bottom: 2px;">Meta: Sub 2h00</div>
-        <div class="pace" style="margin-bottom: 6px;">Ritmo: (&lt; 5'41")</div>
-        <div class="date">🎯 04/04/2027 • SP</div>
+  <!-- MODAL PADRÃO DE EDIÇÃO E CONFIRMAÇÃO (TÊNIS / KM INICIAL) -->
+  <div class="modal-backdrop" id="actionModal" role="dialog" aria-modal="true" aria-labelledby="actionModalTitle">
+    <div class="modal-box" style="max-width: 440px;">
+      <div class="modal-head">
+        <div class="modal-title" id="actionModalTitle">Editar</div>
+        <button type="button" class="modal-close" id="closeActionModalBtn" aria-label="Fechar">✕</button>
       </div>
+      <div class="modal-body" id="actionModalBody"></div>
     </div>
   </div>
 
-  <!-- ACUMULADO POR SEMANA (SEGUNDA A DOMINGO) -->
-  <div class="volume-container section-anchor" id="secVolume">
-    <div class="section-title">
-      📊 Volume Semanal de Corrida (Segunda a Domingo)
-    </div>
-    <div class="volume-grid">
-      <!-- Mês Anterior -->
-      <div class="volume-card" id="prevMonthCard">
-        <div class="volume-header">
-          <div class="volume-month" id="prevMonthName">Outubro / 2026</div>
-          <div class="volume-total" id="prevMonthTotal">- km</div>
-        </div>
-        <div id="prevMonthWeeks">Carregando semanas...</div>
-      </div>
-
-      <!-- Mês Atual -->
-      <div class="volume-card" id="currMonthCard">
-        <div class="volume-header">
-          <div class="volume-month" id="currMonthName">Novembro / 2026</div>
-          <div class="volume-total" id="currMonthTotal">- km</div>
-        </div>
-        <div id="currMonthWeeks">Carregando semanas...</div>
-      </div>
-    </div>
-
-    <!-- Histórico de Cargas dos Últimos 6 Meses -->
-    <div class="history-card">
-      <div class="section-title" style="margin-bottom: 4px; font-size: 13px;">
-        📈 Histórico de Volume dos Últimos 6 Meses
-      </div>
-      <div class="history-grid" id="sixMonthsGrid">
-        <!-- Renderizado dinamicamente via JS -->
-      </div>
-    </div>
-  </div>
-
-  <!-- TABELA DE ATIVIDADES: SEMANA PASSADA & SEMANA ATUAL -->
-  <div class="table-container section-anchor" id="secAtividades">
-    <div class="table-header-box">
-      <div>
-        <h3>Atividades Recentes</h3>
-        <div class="table-subtitle" id="activitiesSubtitle">Semana Passada & Semana Atual</div>
-      </div>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Período</th>
-          <th>Data</th>
-          <th>Treino</th>
-          <th>Tempo</th>
-          <th>Distância</th>
-          <th>FC Média</th>
-        </tr>
-      </thead>
-      <tbody id="activitiesTableBody">
-        <tr>
-          <td colspan="6" style="text-align:center; color:var(--muted); padding:16px;">Carregando atividades...</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- ESTRATÉGIA GLOBAL UNIFICADA: TREINOS + NUTRIÇÃO -->
-  <div class="global-card">
-    <div class="global-card-header">
-      <div class="global-card-title">🧭 Estratégia Global: Treinos + Nutrição</div>
-      <span class="badge-week badge-current">75 kg • 1,69 m • ~17% BF</span>
-    </div>
-
-    <div class="goal-pills">
-      <div class="goal-item">
-        <strong>🔥 Secar com Controle</strong>
-        Déficit leve (~2.380 kcal úteis) reduzindo gordura sem derrubar a energia.
-      </div>
-      <div class="goal-item">
-        <strong>💪 Massa Magra</strong>
-        ~160g proteína/dia com almoço (140g frango) e jantar (120g carne) fixos.
-      </div>
-      <div class="goal-item">
-        <strong>🏃‍♂️ Provas-Alvo</strong>
-        Meia Maratona de SP (04/04/27 • Sub 2h00) e Desafio 28 Praias (24/04/27).
-      </div>
-    </div>
-
-    <div class="global-grid">
-      <div class="global-box">
-        <h4>🏋️‍♂️ Musculação (A-B-C-A-B) + Corrida</h4>
-        <ul>
-          <li><strong>Seg/Qui (A) &amp; Ter/Sex (B):</strong> Superiores + core (Seg; Sex só sem longão sáb) e esteira c/ inclinação 0,5%–1%.</li>
-          <li><strong>Qua (C — Pernas):</strong> Sem corrida; foco patelar/glúteo + abdômen completo (72h até o longão de Sáb).</li>
-        </ul>
-      </div>
-
-      <div class="global-box">
-        <h4>🍽️ Macros (~2.380 kcal úteis)</h4>
-        <ul>
-          <li><strong>Proteína (~160g) &amp; Gordura (~60g):</strong> Base magra fixa (frango, carne, ovos, lácteos, Whey) preservando força.</li>
-          <li><strong>Carbo (~270g):</strong> Concentrado no pré/pós-treino (16h45, 19h00, jantar); sexta carb-loading + géis no longão.</li>
-        </ul>
-      </div>
-
-      <div class="global-box">
-        <h4>🧬 Micros &amp; Suplementação</h4>
-        <ul>
-          <li><strong>Ósseo/Articular:</strong> Cálcio + D3 5.000 UI/K2 + Ômega-3 + UC-II protegendo tíbia e patela.</li>
-          <li><strong>Base &amp; Hidratação:</strong> 3–3,5 L água/dia, 6g Creatina, ~25–30g fibras, folhas verdes no jantar e sódio nos géis Z2+.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  <div class="footer" id="footerText">
-    BUD Run • Compilado em 04/12/2026 às 08:38 (BRT) • Atualizado automaticamente via Intervals.icu API
-  </div>
-
-  <!-- MODAL / POP-UP DA FICHA DE MUSCULAÇÃO -->
-  <div class="modal-backdrop" id="gymModal" role="dialog" aria-modal="true" aria-labelledby="gymModalTitle">
+  <!-- MODAL CHECK-IN RÁPIDO 15s -->
+  <div class="modal-backdrop" id="checkinModal" role="dialog" aria-modal="true" aria-labelledby="checkinModalTitle">
     <div class="modal-box">
       <div class="modal-head">
-        <div class="modal-title" id="gymModalTitle">🏋️‍♂️ Ficha de Musculação (A-B-C-A-B)</div>
-        <button type="button" class="modal-close" id="closeGymModalBtn" aria-label="Fechar">✕</button>
+        <div class="modal-title" id="checkinModalTitle">📋 Check-in Diário Rápido (15s)</div>
+        <button type="button" class="modal-close" id="closeCheckinBtn" aria-label="Fechar">✕</button>
       </div>
-      <div class="modal-tabs" id="gymTabs">
-        <button type="button" class="proto-pill active" data-gym="A">Série A (Seg/Qui)</button>
-        <button type="button" class="proto-pill" data-gym="B">Série B (Ter/Sex)</button>
-        <button type="button" class="proto-pill" data-gym="C">Série C (Qua)</button>
-      </div>
-      <div class="modal-body" id="gymModalBody"></div>
+      <div class="modal-body" id="checkinModalBody"></div>
     </div>
   </div>
 
-  <script>
-    const DASHBOARD_CACHE_KEY = 'bud_run_dashboard_cache_v1';
-    let activeProtoPreset = 'today';
+  <!-- MODAL PIN DE PRIVACIDADE (SE CONFIGURADO NO SERVIDOR) -->
+  <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-box" style="max-width: 380px;">
+      <div class="modal-head">
+        <div class="modal-title" id="pinModalTitle">🔐 Acesso Privado BUD Run</div>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Este painel protege dados pessoais de saúde. Informe o PIN configurado na Vercel:</p>
+        <div class="form-field" style="margin-bottom:12px;">
+          <input type="password" id="pinInput" placeholder="PIN de acesso" autocomplete="current-password">
+        </div>
+        <button type="button" class="btn-primary" id="submitPinBtn" style="width:100%;">Entrar</button>
+      </div>
+    </div>
+  </div>
 
-    function getNowMinutesBRT() {
-      try {
-        const parts = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'America/Sao_Paulo',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        }).format(new Date()).split(':');
-        return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
-      } catch (e) {
-        const d = new Date();
-        return d.getHours() * 60 + d.getMinutes();
-      }
-    }
-
-    function parseMealStartMinutes(timeStr) {
-      if (!timeStr) return null;
-      const m = String(timeStr).match(/(\d{1,2})h(\d{2})?/i);
-      if (!m) return null;
-      return parseInt(m[1], 10) * 60 + (m[2] ? parseInt(m[2], 10) : 0);
-    }
-
-    function applyDashboardData(data, { fromCache = false } = {}) {
-      if (!data) return;
-      document.body.dataset.hasCache = '1';
-
-      // 1. Atualizar Header com Horário de Brasília
-      if (data.updatedAt) {
-        document.getElementById('syncText').textContent = fromCache
-          ? `Cache (${data.updatedAt}) • Atualizando...`
-          : `Atualizado às ${data.updatedAt} (BRT)`;
-      }
-      if (data.date) {
-        document.getElementById('headerSubtitle').textContent = `Victor Rafael • ${data.date}`;
-      }
-
-      // 1.5 Contagem Regressiva — Próximas Provas
-      if (Array.isArray(data.raceCountdowns) && data.raceCountdowns.length > 0) {
-        const sec = document.getElementById('raceCountdownSection');
-        const grid = document.getElementById('raceCountdownGrid');
-        if (sec && grid) {
-          sec.style.display = 'block';
-          grid.innerHTML = '';
-          data.raceCountdowns.forEach(r => {
-            const card = document.createElement('div');
-            const isSoon = r.daysLeft <= 14;
-            card.className = 'countdown-card' + (isSoon ? ' soon' : '');
-            const daysLabel = r.isToday
-              ? 'HOJE!'
-              : r.isTomorrow
-              ? 'Amanhã'
-              : `${r.daysLeft} <span>dias (${r.weeksLeft} sem)</span>`;
-            card.innerHTML = `
-              <div>
-                <div class="countdown-top">
-                  <span class="countdown-badge">${r.badge}</span>
-                  <span class="countdown-date">${r.dateBR}</span>
-                </div>
-                <div class="countdown-name" style="margin-top: 6px;">${r.name}</div>
-                <div class="countdown-days">${daysLabel}</div>
-              </div>
-              <div>
-                <div class="countdown-meta">🎯 ${r.goal}</div>
-                <div class="countdown-shoe" style="margin-top: 3px;">👟 ${r.shoe}</div>
-              </div>
-            `;
-            grid.appendChild(card);
-          });
-        }
-      }
-
-      // 2. Renderizar PRs com a quebra de linha na Esteira e Sem registro nos 15k
-      if (data.personalRecords && Array.isArray(data.personalRecords)) {
-        const container = document.getElementById('prGridContainer');
-        container.innerHTML = '';
-        data.personalRecords.forEach(item => {
-          const card = document.createElement('div');
-          card.className = item.isTarget ? 'pr-card target' : 'pr-card';
-          if (item.isTarget) {
-            card.innerHTML = `
-              <div>
-                <div class="dist">${item.dist}</div>
-                <div class="time" style="font-size: 20px; line-height: 26px; color: var(--primary);">${item.title}</div>
-                <div class="pace" style="margin-bottom: 2px;">${item.targetMeta}</div>
-                <div class="pace" style="margin-bottom: 6px;">${item.targetPace}</div>
-                <div class="date">🎯 ${item.date}</div>
-              </div>
-            `;
-          } else {
-            let splitContent = '';
-            if (item.secondary.hasData) {
-              splitContent = `
-                <div class="pr-split-header">
-                  <span class="pr-split-title">⚡ Esteira</span>
-                  <span class="pr-split-time">${item.secondary.time}</span>
-                </div>
-                <div class="pr-split-line">Ritmo: ${item.secondary.pace}</div>
-                <div class="pr-split-date">${item.secondary.date}</div>
-              `;
-            } else {
-              splitContent = `
-                <div class="pr-split-header">
-                  <span class="pr-split-title">⚡ Esteira</span>
-                </div>
-                <div class="pr-split-empty">Sem registro</div>
-              `;
-            }
-
-            card.innerHTML = `
-              <div>
-                <div class="dist">${item.dist}</div>
-                <div class="time">${item.primary.time}</div>
-                <div class="pace">Ritmo: ${item.primary.pace}</div>
-                <div class="date">📍 ${item.primary.type} • ${item.primary.date}</div>
-              </div>
-              <div class="pr-split-box">
-                ${splitContent}
-              </div>
-            `;
-          }
-          container.appendChild(card);
-        });
-      }
-
-      // 3. Prontidão
-      if (data.readiness) {
-        document.getElementById('valRestingHR').innerHTML = `${data.readiness.restingHR} <span style="font-size: 13px; font-weight: normal; color: var(--muted);">bpm</span>`;
-        if (data.readiness.restingHRSub) {
-          const subHR = document.getElementById('subRestingHR');
-          subHR.textContent = data.readiness.restingHRSub;
-          subHR.style.color = data.readiness.restingHROk === false ? 'var(--warning)' : 'var(--accent)';
-        }
-        document.getElementById('valTSB').textContent = (data.readiness.tsb > 0 ? '+' : '') + data.readiness.tsb;
-        document.getElementById('subTSB').textContent = data.readiness.formStatus || 'Equilibrado';
-        document.getElementById('valFitness').innerHTML = `${data.readiness.ctl} <span style="font-size: 13px; font-weight: normal; color: var(--muted);">/ ${data.readiness.atl}</span>`;
-      }
-
-      // 4. Treino de Hoje / Próximo Treino com Aquecimento
-      if (data.todayWorkout) {
-        document.getElementById('valTodayWorkout').textContent = data.todayWorkout.name;
-        const subInfo = [data.todayWorkout.distance, data.todayWorkout.duration].filter(x => x && x !== '-').join(' • ');
-        document.getElementById('subTodayWorkout').textContent = subInfo || data.todayWorkout.description;
-        
-        const warmupContainer = document.getElementById('warmupTagContainer');
-        warmupContainer.innerHTML = '';
-        if (data.todayWorkout.warmup) {
-          const tag = document.createElement('div');
-          tag.className = 'warmup-tag';
-          tag.innerHTML = `🔥 ${data.todayWorkout.warmup}`;
-          warmupContainer.appendChild(tag);
-        }
-
-        const shoeContainer = document.getElementById('shoeTagContainer');
-        shoeContainer.innerHTML = '';
-        if (data.todayWorkout.recommendedShoe) {
-          const stag = document.createElement('div');
-          stag.className = 'shoe-tag';
-          stag.textContent = `👟 ${data.todayWorkout.recommendedShoe.shoe}`;
-          shoeContainer.appendChild(stag);
-        } else if (data.shoeRotation && data.shoeRotation.highlight) {
-          const h = data.shoeRotation.highlight;
-          const stag = document.createElement('div');
-          stag.className = 'shoe-tag';
-          stag.textContent = `👟 Próx. (${h.dayShort}): ${h.shoe}`;
-          shoeContainer.appendChild(stag);
-        }
-      }
-
-      // 5. Parecer do Treinador
-      if (data.coachAdvice) {
-        document.getElementById('coachText').innerHTML = data.coachAdvice.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      }
-
-      // 5.5 Protocolo do Dia (Nutrição + Treino + Géis)
-      if (data.dailyProtocol) {
-        window.__protocolPresets = data.dailyProtocol.presets || {};
-        const selectedProto = window.__protocolPresets[activeProtoPreset] || data.dailyProtocol.today;
-        renderProtocol(selectedProto, activeProtoPreset === 'today');
-      }
-
-      // 5.6 Tênis Sugerido & Rodízio Semanal
-      if (data.shoeRotation) {
-        renderShoeRotation(data.shoeRotation);
-      }
-
-      // 6. Volume Semanal (Segunda a Domingo)
-      if (data.volumeStats) {
-        renderVolumeMonth('prev', data.volumeStats.previousMonth);
-        renderVolumeMonth('curr', data.volumeStats.currentMonth);
-      }
-
-      // 7. Histórico dos Últimos 6 Meses (com mini-barras proporcionais)
-      if (data.sixMonthsHistory && Array.isArray(data.sixMonthsHistory)) {
-        const grid = document.getElementById('sixMonthsGrid');
-        grid.innerHTML = '';
-        const maxKm = Math.max(...data.sixMonthsHistory.map(h => h.rawKm || 0), 100);
-        data.sixMonthsHistory.forEach(h => {
-          const raw = h.rawKm || 0;
-          const pct = Math.max(12, Math.min(100, Math.round((raw / maxKm) * 100)));
-          const isPeak = raw >= maxKm * 0.95 && raw > 0;
-          const item = document.createElement('div');
-          item.className = 'history-item';
-          item.innerHTML = `
-            <div class="history-bar-wrap" aria-hidden="true">
-              <div class="history-bar-fill${isPeak ? ' is-peak' : ''}" style="height: ${pct}%;"></div>
-            </div>
-            <div class="history-month">${h.month}</div>
-            <div class="history-km">${h.km}</div>
-            <div class="history-runs">${h.count} treinos</div>
-          `;
-          grid.appendChild(item);
-        });
-      }
-
-      // 8. Tabela de Atividades: Semana Passada + Semana Atual
-      if (data.activitiesSubtitle) {
-        document.getElementById('activitiesSubtitle').textContent = data.activitiesSubtitle;
-      }
-      if (data.recentActivities && data.recentActivities.length > 0) {
-        const tbody = document.getElementById('activitiesTableBody');
-        tbody.innerHTML = '';
-        data.recentActivities.forEach(act => {
-          const tr = document.createElement('tr');
-          const isCurrent = act.weekGroup === 'Semana Atual';
-          const badgeClass = isCurrent ? 'badge-week badge-current' : 'badge-week badge-last';
-          tr.innerHTML = `
-            <td class="col-period" data-label="Período"><span class="${badgeClass}">${act.weekGroup}</span></td>
-            <td class="col-date" data-label="Data">${act.date}</td>
-            <td class="col-name" data-label="Treino"><span class="badge">Corrida</span> ${act.name}</td>
-            <td class="col-time" data-label="Tempo">${act.duration}</td>
-            <td class="col-dist" data-label="Distância">${act.distance}</td>
-            <td class="col-hr" data-label="FC Média">${act.avgHR}</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-    }
-
-    async function loadDashboardData({ force = false } = {}) {
-      const refreshBtn = document.getElementById('refreshBtn');
-      const syncText = document.getElementById('syncText');
-      if (refreshBtn) refreshBtn.classList.add('spinning');
-
-      if (!force && document.body.dataset.hasCache !== '1') {
-        try {
-          const cachedRaw = localStorage.getItem(DASHBOARD_CACHE_KEY);
-          if (cachedRaw) {
-            const cached = JSON.parse(cachedRaw);
-            if (cached && cached.success) {
-              applyDashboardData(cached, { fromCache: true });
-            }
-          }
-        } catch (e) {
-          console.warn('Cache local indisponível:', e);
-        }
-      } else if (syncText) {
-        syncText.textContent = 'Atualizando...';
-      }
-
-      try {
-        const url = force ? `/api/data?t=${Date.now()}` : '/api/data';
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Falha ao obter dados da API');
-        const data = await res.json();
-        if (!data || !data.success) throw new Error(data?.error || 'Resposta inválida');
-        try {
-          localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(data));
-        } catch (e) {}
-        applyDashboardData(data, { fromCache: false });
-      } catch (err) {
-        console.warn('Erro ao carregar dados:', err);
-        if (syncText) {
-          syncText.textContent = document.body.dataset.hasCache === '1'
-            ? 'Cache local • clique ↻'
-            : 'Erro de conexão • clique ↻';
-        }
-      } finally {
-        if (refreshBtn) refreshBtn.classList.remove('spinning');
-      }
-    }
-
-    function renderProtocol(proto, isTodayPreset = false) {
-      if (!proto) return;
-      document.getElementById('protoBadge').textContent = proto.badge || 'Hoje';
-      document.getElementById('protoDayLabel').textContent = proto.dayLabel || '';
-
-      if (proto.targets) {
-        document.getElementById('macroKcal').textContent = proto.targets.kcal || '-';
-        document.getElementById('macroCarbs').textContent = proto.targets.carbs || '-';
-        document.getElementById('macroProt').textContent = proto.targets.protein || '-';
-        document.getElementById('macroWater').textContent = proto.targets.water || '-';
-      }
-
-      const alertsList = document.getElementById('protoAlertsList');
-      alertsList.innerHTML = '';
-      (proto.alerts || []).forEach(a => {
-        const li = document.createElement('li');
-        li.textContent = a;
-        alertsList.appendChild(li);
-      });
-
-      const meals = proto.meals || [];
-      let nextMealIndex = -1;
-      let nextMealBadgeLabel = 'Próxima';
-      if (isTodayPreset && meals.length > 0) {
-        const nowMins = getNowMinutesBRT();
-        for (let i = 0; i < meals.length; i++) {
-          const mMins = parseMealStartMinutes(meals[i].time);
-          if (mMins !== null && mMins >= nowMins - 30) {
-            nextMealIndex = i;
-            if (Math.abs(mMins - nowMins) <= 20) nextMealBadgeLabel = 'Agora';
-            break;
-          }
-        }
-      }
-
-      const mealList = document.getElementById('protoMealList');
-      mealList.innerHTML = '';
-      meals.forEach((m, idx) => {
-        const isNext = idx === nextMealIndex;
-        const row = document.createElement('div');
-        row.className = 'meal-row' + (m.highlight ? ' is-key' : '') + (isNext ? ' is-next' : '');
-        const noteHtml = m.note ? `<div class="meal-note"><strong>💡 Sobremesa:</strong> ${m.note}</div>` : '';
-        const nextBadge = isNext ? `<span class="meal-next-badge">${nextMealBadgeLabel}</span>` : '';
-        row.innerHTML = `
-          <div class="meal-time">${m.time}</div>
-          <div>
-            <div class="meal-title-row">
-              <div class="meal-title">${m.title}</div>
-              ${nextBadge}
-            </div>
-            <div class="meal-detail">${m.detail}</div>
-            ${noteHtml}
-          </div>
-        `;
-        mealList.appendChild(row);
-      });
-
-      const gelBox = document.getElementById('protoGelBox');
-      const gelList = document.getElementById('protoGelList');
-      if (proto.gels && proto.gels.length > 0) {
-        gelBox.style.display = 'block';
-        gelList.innerHTML = '';
-        proto.gels.forEach(g => {
-          const step = document.createElement('div');
-          step.className = 'gel-step';
-          step.innerHTML = `
-            <div><span class="gel-moment">${g.moment}:</span> <span class="gel-item">${g.item}</span></div>
-            <div class="gel-note">${g.note}</div>
-          `;
-          gelList.appendChild(step);
-        });
-      } else {
-        gelBox.style.display = 'none';
-      }
-
-      const altDetails = document.getElementById('protoAltDetails');
-      const altGrid = document.getElementById('protoAltGrid');
-      if (proto.alternatives && proto.alternatives.length > 0) {
-        altDetails.style.display = 'block';
-        altGrid.innerHTML = '';
-        proto.alternatives.forEach(group => {
-          const box = document.createElement('div');
-          box.className = 'alt-box';
-          const chips = (group.items || []).map(it => `<span class="alt-chip">${it}</span>`).join('');
-          box.innerHTML = `
-            <div class="alt-title">🔄 ${group.title}</div>
-            <div class="alt-chips">${chips}</div>
-          `;
-          altGrid.appendChild(box);
-        });
-      } else {
-        altDetails.style.display = 'none';
-      }
-    }
-
-    function renderShoeRotation(rot) {
-      if (!rot) return;
-      const card = document.getElementById('shoeCard');
-      card.style.display = 'block';
-
-      const weekPrefix = rot.isNextWeek ? 'Próxima Semana: ' : 'Semana: ';
-      document.getElementById('shoeWeekBadge').textContent = `${weekPrefix}${rot.weekLabel}`;
-
-      const hlBox = document.getElementById('shoeHighlightBox');
-      if (rot.highlight) {
-        hlBox.style.display = 'flex';
-        hlBox.innerHTML = `
-          <div>
-            <div class="shoe-hl-label">${rot.highlight.label}</div>
-            <div class="shoe-hl-name">👟 ${rot.highlight.shoe}</div>
-          </div>
-          <div class="shoe-hl-meta">
-            <strong>${rot.highlight.workoutName}</strong>
-            <span>${rot.highlight.reason}</span>
-          </div>
-        `;
-      } else {
-        hlBox.style.display = 'none';
-      }
-
-      const grid = document.getElementById('shoeScheduleGrid');
-      grid.innerHTML = '';
-      (rot.schedule || []).forEach(item => {
-        const div = document.createElement('div');
-        div.className = item.isToday ? 'shoe-item is-today' : 'shoe-item';
-        div.innerHTML = `
-          <div class="shoe-item-top">
-            <span>${item.dayShort} • ${item.dateBR}</span>
-            <span>${item.isToday ? 'HOJE' : `${item.distKm} km`}</span>
-          </div>
-          <div class="shoe-item-workout" title="${item.workoutName}">${item.workoutName}</div>
-          <div class="shoe-item-shoe">👟 ${item.shoe}</div>
-          <div class="shoe-item-reason">${item.reason}</div>
-        `;
-        grid.appendChild(div);
-      });
-
-      const rulesList = document.getElementById('shoeRulesList');
-      rulesList.innerHTML = '';
-      (rot.rules || []).forEach(r => {
-        const li = document.createElement('li');
-        li.innerHTML = `<strong>${r.name}:</strong> ${r.rule}`;
-        rulesList.appendChild(li);
-      });
-    }
-
-    function renderVolumeMonth(prefix, monthData) {
-      if (!monthData) return;
-      document.getElementById(`${prefix}MonthName`).textContent = monthData.month;
-      document.getElementById(`${prefix}MonthTotal`).textContent = monthData.totalKm;
-
-      const container = document.getElementById(`${prefix}MonthWeeks`);
-      container.innerHTML = '';
-
-      const maxKm = Math.max(...monthData.weeks.map(w => w.rawKm), 25);
-
-      monthData.weeks.forEach(w => {
-        const pct = Math.min(100, Math.round((w.rawKm / maxKm) * 100));
-        const row = document.createElement('div');
-        row.className = 'week-row';
-        row.innerHTML = `
-          <div class="week-name">${w.label}</div>
-          <div class="week-bar-container">
-            <div class="week-bar-fill" style="width: ${pct}%;"></div>
-          </div>
-          <div class="week-val">${w.km}</div>
-        `;
-        container.appendChild(row);
-      });
-    }
-
-    // Popover das métricas (hover no PC + toque/clique no celular)
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('.info-btn');
-      if (btn) {
-        e.stopPropagation();
-        const wrap = btn.closest('.info-wrap');
-        const wasOpen = wrap.classList.contains('open');
-        document.querySelectorAll('.info-wrap.open').forEach(el => el.classList.remove('open'));
-        if (!wasOpen) wrap.classList.add('open');
-        return;
-      }
-      if (!e.target.closest('.info-popover')) {
-        document.querySelectorAll('.info-wrap.open').forEach(el => el.classList.remove('open'));
-      }
-    });
-
-    // Pop-up (Modal) da Ficha de Musculação
-    const GYM_WORKOUTS = {
-      A: {
-        title: "Série A (Peito, Tríceps e Abdômen) — Segunda e Quinta",
-        note: "Dica: na quinta-feira (antes da esteira), deixe 1–2 reps na reserva no Strip Set / Declinado para preservar energia na corrida.",
-        exercises: [
-          ["Supino Inclinado", "3 x 6~8"],
-          ["Supino Reto Máquina", "3 x 8~10 (Strip set na última)"],
-          ["Supino Declinado + Crucifixo", "3 x 10~12 + Falha"],
-          ["Voador Máquina", "2 x 10~12 (3\" pico de contração)"],
-          ["Tríceps Coice", "3 x 8"],
-          ["Tríceps Lateral Polia Unilateral", "3 x 8"],
-          ["Tríceps Paralelo", "3 x Max"],
-          ["Abdominal Polia Alta em Pé", "3 x 20"]
-        ]
-      },
-      B: {
-        title: "Série B (Costas e Bíceps) — Terça e Sexta",
-        note: "",
-        exercises: [
-          ["Puxador Frente Supinada", "3 x 8~10 (Cadência 3\"~5\" fase excêntrica)"],
-          ["Remada Polia", "3 x 8~10"],
-          ["Puxador Delta", "3 x 8~10"],
-          ["Remada no Banco Inclinado (H)", "3 x 10~15"],
-          ["Voador Inverso", "3 x 10~15 (3\"~5\" Pico de contração)"],
-          ["Rosca Agachado Polia (V)", "3 x 8"],
-          ["Rosca no Banco Inclinado (—)", "3 x 10~15"],
-          ["Rosca Corda Polia", "2 x Max (Strip Set)"]
-        ],
-        conditionalBlock: {
-          title: "⚠️ Abdômen — Somente na Sexta quando NÃO tiver Longão no sábado",
-          exercises: [
-            ["Abdominal Elevação Pernas Barra Fixa", "4 x 10"],
-            ["Abdominal Prancha", "3 x 1'30\" (Descanso 1'30\")"]
-          ]
-        }
-      },
-      C: {
-        title: "Série C (Perna, Ombro e Abdômen) — Quarta-feira (Sem Corrida)",
-        note: "Ajuste articular: descida controlada de 3\" no Leg 45 e Afundo Smith + Panturrilha 2x+2x para proteger patela (condromalácia) e tíbia (canelite). Abdômen completo movido para Quarta.",
-        exercises: [
-          ["Leg 45", "3 x 10 (Descida controlada 3\")"],
-          ["Afundo Smith", "3 x 10 (Descida controlada 3\")"],
-          ["Extensora Unilateral", "3 x 10"],
-          ["Flexora", "3 x 10"],
-          ["Glúteo na Polia", "3 x 8"],
-          ["Panturrilha Smith", "2 x 10~15 (3\"~5\" Pico de contração)"],
-          ["Panturrilha Sentada", "2 x 10~15 (3\"~5\" Pico de contração)"],
-          ["Remada Alta (—)", "3 x 6/7/8/Max (Clauster descanso 5\"~10\")"],
-          ["Elevação Lateral Banco", "4 x 10~15 (3\"~5\" Pico de Contração)"],
-          ["Elevação Frontal Polia Corda", "3 x 10~15 (Cadência 3\"~5\" fase excêntrica)"],
-          ["Encolhimento Máquina", "2 x Max (Strip Set)"],
-          ["Abdominal Elevação Pernas Barra Fixa", "4 x 10"],
-          ["Abdominal Prancha", "3 x 1'30\" (Descanso 1'30\")"]
-        ]
-      }
-    };
-
-    function getDefaultGymSeries() {
-      const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(new Date());
-      if (wd === 'Tue' || wd === 'Fri') return 'B';
-      if (wd === 'Wed') return 'C';
-      return 'A';
-    }
-
-    function renderGymModal(key) {
-      const data = GYM_WORKOUTS[key] || GYM_WORKOUTS.A;
-      document.querySelectorAll('#gymTabs .proto-pill').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-gym') === key);
-      });
-      const rows = data.exercises.map(([ex, rep]) => `<tr><td>${ex}</td><td>${rep}</td></tr>`).join('');
-      let condHtml = '';
-      if (data.conditionalBlock) {
-        const cRows = data.conditionalBlock.exercises.map(([ex, rep]) => `<tr><td>${ex}</td><td>${rep}</td></tr>`).join('');
-        condHtml = `
-          <div class="gym-conditional-box">
-            <div class="gym-conditional-title">${data.conditionalBlock.title}</div>
-            <table class="gym-table"><tbody>${cRows}</tbody></table>
-          </div>
-        `;
-      }
-      const noteHtml = data.note ? `<div class="gym-note">💡 ${data.note}</div>` : '';
-      document.getElementById('gymModalBody').innerHTML = `
-        <div style="font-size:13px; font-weight:700; color:#fff; margin-bottom:8px;">${data.title}</div>
-        ${noteHtml}
-        <table class="gym-table">
-          <thead><tr><th>Exercício</th><th>Séries / Reps</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        ${condHtml}
-      `;
-    }
-
-    const gymModalEl = document.getElementById('gymModal');
-    document.getElementById('openGymModalBtn').addEventListener('click', () => {
-      renderGymModal(getDefaultGymSeries());
-      gymModalEl.classList.add('open');
-    });
-    document.getElementById('closeGymModalBtn').addEventListener('click', () => {
-      gymModalEl.classList.remove('open');
-    });
-    gymModalEl.addEventListener('click', (e) => {
-      if (e.target === gymModalEl) gymModalEl.classList.remove('open');
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && gymModalEl.classList.contains('open')) {
-        gymModalEl.classList.remove('open');
-      }
-    });
-    document.querySelectorAll('#gymTabs .proto-pill').forEach(btn => {
-      btn.addEventListener('click', () => renderGymModal(btn.getAttribute('data-gym')));
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('#protoPills .proto-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.getAttribute('data-preset');
-          const proto = window.__protocolPresets && window.__protocolPresets[key];
-          if (!proto) return;
-          activeProtoPreset = key;
-          document.querySelectorAll('#protoPills .proto-pill').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          renderProtocol(proto, key === 'today');
-        });
-      });
-
-      const refreshBtn = document.getElementById('refreshBtn');
-      if (refreshBtn) {
-        refreshBtn.addEventListener('click', () => loadDashboardData({ force: true }));
-      }
-
-      const navPills = Array.from(document.querySelectorAll('.quick-nav-pill'));
-      navPills.forEach(pill => {
-        pill.addEventListener('click', () => {
-          navPills.forEach(p => p.classList.remove('active'));
-          pill.classList.add('active');
-        });
-      });
-
-      if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver((entries) => {
-          const visible = entries
-            .filter(e => e.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-          if (visible && visible.target.id) {
-            navPills.forEach(p => {
-              p.classList.toggle('active', p.getAttribute('href') === `#${visible.target.id}`);
-            });
-          }
-        }, { rootMargin: '-70px 0px -60% 0px', threshold: 0.01 });
-
-        document.querySelectorAll('.section-anchor').forEach(sec => observer.observe(sec));
-      }
-
-      loadDashboardData();
-    });
-  </script>
+  <script type="module" src="/app.js?v=11"></script>
 </body>
 </html>
