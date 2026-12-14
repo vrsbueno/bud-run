@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import handler from "./api/data.js";
+import checkinsHandler from "./api/checkins.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,7 +34,7 @@ const MIME_TYPES = {
 
 const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-bud-pin");
 
   if (req.method === "OPTIONS") {
@@ -44,7 +45,8 @@ const server = http.createServer(async (req, res) => {
 
   const pathname = new URL(req.url, "http://localhost").pathname;
 
-  if (pathname === "/api/data") {
+  if (pathname === "/api/data" || pathname === "/api/checkins") {
+    const activeHandler = pathname === "/api/checkins" ? checkinsHandler : handler;
     const vercelRes = {
       statusCode: 200,
       headers: {},
@@ -66,7 +68,7 @@ const server = http.createServer(async (req, res) => {
     };
 
     try {
-      await handler(req, vercelRes);
+      await activeHandler(req, vercelRes);
     } catch (err) {
       console.error("Server error on /api/data:", err);
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });

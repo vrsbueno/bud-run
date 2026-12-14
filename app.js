@@ -599,6 +599,7 @@ function renderRunningSection(data) {
           writeLS(KEYS.shoeOverrides, nextOverrides);
           renderRunningSection(data);
           renderShoesSection(data);
+          postRemoteSync({ shoeOverride: { activityId: act.id, shoeName: nextShoe } });
         }
       });
     });
@@ -916,6 +917,83 @@ function applyDashboardData(data, { fromCache = false } = {}) {
   renderHealthSection(data);
 }
 
+function mergeCheckinLists(localArr = [], remoteArr = []) {
+  const byDate = new Map();
+  for (const item of localArr || []) {
+    if (item?.dateISO) byDate.set(item.dateISO, { ...item });
+  }
+  for (const item of remoteArr || []) {
+    if (!item?.dateISO) continue;
+    const prev = byDate.get(item.dateISO) || {};
+    byDate.set(item.dateISO, { ...prev, ...item });
+  }
+  return Array.from(byDate.values()).sort((a, b) => String(a.dateISO).localeCompare(String(b.dateISO)));
+}
+
+async function postRemoteSync(payload) {
+  try {
+    const pin = readLS(KEYS.pin, "");
+    const headers = { "Content-Type": "application/json" };
+    if (pin) headers["x-bud-pin"] = pin;
+    const res = await fetch("/api/checkins", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json?.configured && Array.isArray(json.checkins)) {
+      const merged = mergeCheckinLists(readLS(KEYS.checkins, []), json.checkins);
+      writeLS(KEYS.checkins, merged);
+    }
+    if (json?.configured && json.shoeOverrides) {
+      writeLS(KEYS.shoeOverrides, { ...readLS(KEYS.shoeOverrides, {}), ...json.shoeOverrides });
+    }
+    return json;
+  } catch (err) {
+    console.warn("Falha ao sincronizar com Supabase:", err);
+    return null;
+  }
+}
+
+async function syncRemoteCheckins() {
+  try {
+    const pin = readLS(KEYS.pin, "");
+    const res = await fetch(`/api/checkins?t=${Date.now()}`, {
+      headers: pin ? { "x-bud-pin": pin } : {}
+    });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (!json?.success || !json.configured) return;
+
+    const localCheckins = readLS(KEYS.checkins, []);
+    const remoteCheckins = json.checkins || [];
+    const remoteDates = new Set(remoteCheckins.map((c) => c.dateISO));
+    const localOnly = localCheckins.filter((c) => c?.dateISO && !remoteDates.has(c.dateISO));
+
+    const mergedCheckins = mergeCheckinLists(localCheckins, remoteCheckins);
+    writeLS(KEYS.checkins, mergedCheckins);
+
+    const localOverrides = readLS(KEYS.shoeOverrides, {});
+    const mergedOverrides = { ...localOverrides, ...(json.shoeOverrides || {}) };
+    writeLS(KEYS.shoeOverrides, mergedOverrides);
+
+    if (localOnly.length > 0) {
+      await postRemoteSync({ checkins: localOnly });
+    }
+
+    if (appState.data) {
+      renderExecutiveTop(appState.data);
+      renderChartsPanel(appState.data);
+      renderRunningSection(appState.data);
+      renderShoesSection(appState.data);
+      renderHealthSection(appState.data);
+    }
+  } catch (err) {
+    console.warn("Erro ao carregar check-ins do Supabase:", err);
+  }
+}
+
 async function loadDashboardData({ force = false } = {}) {
   const btn = document.getElementById("refreshBtn");
   const syncText = document.getElementById("syncText");
@@ -941,6 +1019,7 @@ async function loadDashboardData({ force = false } = {}) {
     if (!data || !data.success) throw new Error(data?.error || "Falha na API");
     writeLS(KEYS.apiCache, data);
     applyDashboardData(data, { fromCache: false });
+    syncRemoteCheckins();
   } catch (err) {
     console.warn("Erro ao sincronizar:", err);
     document.getElementById("syncStatus").classList.add("is-stale");
@@ -1112,6 +1191,13 @@ function openCheckinModal() {
         renderChartsPanel(appState.data);
         renderHealthSection(appState.data);
       }
+      postRemoteSync({ checkins: [nextYest, nextToday] }).then((res) => {
+        if (res?.configured && appState.data) {
+          renderExecutiveTop(appState.data);
+          renderChartsPanel(appState.data);
+          renderHealthSection(appState.data);
+        }
+      });
     };
   }
 
