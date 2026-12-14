@@ -13,12 +13,21 @@ import { evaluateReadiness } from "../lib/readinessEngine.js";
 import { buildSynchronizedProtocols } from "../lib/nutritionEngine.js";
 import {
   buildWeeklyShoeRotation,
+  computeBestSegmentsFromStreams,
   computeIntensityAndEfficiency,
   computeShoeAccumulatedKm,
   evaluateGoalViability,
   getCurrentPeriodizationPhase,
+  mergePersonalRecordsWithOverrides,
   normalizeAndEnrichRuns
 } from "../lib/runningEngine.js";
+import {
+  fetchPersonalRecords,
+  fetchScannedRunIds,
+  isSupabaseConfigured,
+  markRunsScanned,
+  upsertPersonalRecord
+} from "../lib/supabaseStore.js";
 
 async function fetchEndpoint(url, authHeader) {
   try {
@@ -66,11 +75,13 @@ export default async function handler(req, res) {
 
   try {
     const base = `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}`;
-    const [wellRes, actRes, evRes, gearRes] = await Promise.all([
+    const [wellRes, actRes, evRes, gearRes, dbPrRes, scannedRes] = await Promise.all([
       fetchEndpoint(`${base}/wellness?oldest=${wellnessOldest}&newest=${todayStr}`, AUTH_HEADER),
       fetchEndpoint(`${base}/activities?oldest=2026-05-01&newest=${todayStr}`, AUTH_HEADER),
       fetchEndpoint(`${base}/events?oldest=${eventsOldest}&newest=${eventsNewest}`, AUTH_HEADER),
-      fetchEndpoint(`${base}/gear`, AUTH_HEADER)
+      fetchEndpoint(`${base}/gear`, AUTH_HEADER),
+      fetchPersonalRecords(ATHLETE_ID),
+      fetchScannedRunIds(ATHLETE_ID)
     ]);
 
     const syncMeta = {
@@ -347,28 +358,89 @@ export default async function handler(req, res) {
     res.setHeader("Cache-Control", "s-maxage=180, stale-while-revalidate=300");
     res.setHeader("Content-Type", "application/json");
 
-    // Recordes pessoais: se já houver meia maratona (>= 21,0 km) concluída, mostra o recorde real no lugar de Prova-Alvo
+    // Recordes pessoais: escaneia automaticamente streams apenas de corridas novas (> 14/12/2026) ainda não verificadas
+    let dbRecords = Array.isArray(dbPrRes?.items) ? [...dbPrRes.items] : [];
+    const scannedIds = scannedRes?.ids instanceof Set ? scannedRes.ids : new Set();
+
+    if (isSupabaseConfigured()) {
+      const candidateNewRuns = rawActivities
+        .filter((a) => {
+          const d = (a.start_date_local || "").split("T")[0];
+          return /Run/i.test(a.type || "") && (a.distance || 0) >= 1000 && d > "2026-12-14" && !scannedIds.has(String(a.id));
+        })
+        .slice(0, 5);
+
+      if (candidateNewRuns.length > 0) {
+        const scannedNow = [];
+        for (const r of candidateNewRuns) {
+          const stRes = await fetchEndpoint(`https://intervals.icu/api/v1/activity/${r.id}/streams`, AUTH_HEADER);
+          scannedNow.push(String(r.id));
+          if (!stRes.ok || !Array.isArray(stRes.data)) continue;
+          const tArr = stRes.data.find((s) => s.type === "time")?.data;
+          const dArr = stRes.data.find((s) => s.type === "distance")?.data;
+          const segs = computeBestSegmentsFromStreams(tArr, dArr);
+          if (segs.length === 0) continue;
+
+          const surface = r.trainer || /esteira/i.test(r.name || "") ? "Esteira" : "Rua (GPS)";
+          const rDateISO = (r.start_date_local || "").split("T")[0];
+          const curMerged = mergePersonalRecordsWithOverrides(ATHLETE_CONFIG.personalRecords, dbRecords);
+
+          for (const seg of segs) {
+            const card = curMerged.find((c) => Math.abs(Number(c.distanceKm) - Number(seg.distanceKm)) < 0.05);
+            let curTimeSec = null;
+            if (card && !card.isTarget) {
+              const slot = [card.primary, card.secondary].find((s) => s && s.type === surface);
+              if (slot && slot.hasData !== false && slot.timeSec != null) curTimeSec = slot.timeSec;
+            }
+            if (curTimeSec == null || seg.timeSec < curTimeSec) {
+              const newRec = {
+                distanceKm: seg.distanceKm,
+                surface,
+                timeSec: seg.timeSec,
+                time: seg.time,
+                pace: seg.pace,
+                paceSecPerKm: seg.paceSecPerKm,
+                date: formatDMY(rDateISO),
+                source: `Intervals.icu (${r.name || "Corrida"})`,
+                activityId: String(r.id),
+                hasData: true
+              };
+              await upsertPersonalRecord(ATHLETE_ID, newRec);
+              dbRecords = dbRecords.filter((x) => !(Math.abs(Number(x.distanceKm) - newRec.distanceKm) < 0.05 && x.surface === surface));
+              dbRecords.push(newRec);
+            }
+          }
+        }
+        await markRunsScanned(ATHLETE_ID, scannedNow);
+      }
+    }
+
     const completedHalfs = enrichedRuns.filter((r) => r.distKm >= 21.0 && r.movingTimeSec > 0);
     const bestHalf = completedHalfs.length > 0
       ? [...completedHalfs].sort((a, b) => a.movingTimeSec - b.movingTimeSec)[0]
       : null;
-    const personalRecords = ATHLETE_CONFIG.personalRecords.map((item) => {
-      if (item.dist === "Meia Maratona" && bestHalf) {
-        return {
-          dist: "Meia Maratona",
-          distanceKm: 21.0975,
-          primary: {
-            type: bestHalf.surface || "Rua (GPS)",
-            time: bestHalf.duration,
-            pace: bestHalf.pace,
-            date: formatDMY(bestHalf.date),
-            source: `Intervals.icu (${bestHalf.name})`
-          },
-          secondary: { type: "Esteira", time: "Sem registro", hasData: false }
-        };
-      }
-      return item;
-    });
+
+    let personalRecords = mergePersonalRecordsWithOverrides(ATHLETE_CONFIG.personalRecords, dbRecords);
+    if (bestHalf) {
+      personalRecords = personalRecords.map((item) => (
+        item.dist === "Meia Maratona" && item.isTarget
+          ? {
+              dist: "Meia Maratona",
+              distanceKm: 21.0975,
+              primary: {
+                type: bestHalf.surface || "Rua (GPS)",
+                time: bestHalf.duration,
+                pace: bestHalf.pace,
+                paceSecPerKm: bestHalf.paceSecPerKm,
+                timeSec: bestHalf.movingTimeSec,
+                date: formatDMY(bestHalf.date),
+                source: `Intervals.icu (${bestHalf.name})`
+              },
+              secondary: { type: "Esteira", time: "Sem registro", hasData: false }
+            }
+          : item
+      ));
+    }
 
     // Planilha de Treinos: SOMENTE eventos reais do Intervals.icu (liveEvents), semana a semana Seg-Dom
     const dayShortNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];

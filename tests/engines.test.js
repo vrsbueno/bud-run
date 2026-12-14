@@ -10,7 +10,13 @@ import {
 } from "../lib/loadEngine.js";
 import { evaluateReadiness, normalizeAlcoholCategory } from "../lib/readinessEngine.js";
 import { buildSynchronizedProtocols } from "../lib/nutritionEngine.js";
-import { buildWeeklyShoeRotation, computeShoeAccumulatedKm, normalizeAndEnrichRuns } from "../lib/runningEngine.js";
+import {
+  buildWeeklyShoeRotation,
+  computeBestSegmentsFromStreams,
+  computeShoeAccumulatedKm,
+  mergePersonalRecordsWithOverrides,
+  normalizeAndEnrichRuns
+} from "../lib/runningEngine.js";
 
 test("P0.2: FC repouso +20 bpm (74 vs basal 54) com TSB -5.1 gera alerta vermelho conservador, nunca ótimo", () => {
   const wellness = [
@@ -264,4 +270,28 @@ test("Itens 9, 12 e 14: Km automático dos tênis (print Strava + override), sem
   const f5 = ATHLETE_CONFIG.periodization16Weeks.find((p) => p.id === "fase-5");
   assert.equal(f4?.endISO, "2027-04-04");
   assert.equal(f5?.endISO, "2027-04-24");
+});
+
+test("RPs automáticos: extrai melhores segmentos de streams e sobrescreve quando bate recorde", () => {
+  // Treino de 5,5 km com 1k a 270s (4'30") e 5k a 1450s (24:10)
+  const segs = computeBestSegmentsFromStreams(
+    [0, 270, 560, 860, 1160, 1450, 1620],
+    [0, 1000, 2000, 3000, 4000, 5000, 5500]
+  );
+  const seg1k = segs.find((s) => s.distanceKm === 1);
+  const seg5k = segs.find((s) => s.distanceKm === 5);
+  assert.equal(seg1k?.timeSec, 270);
+  assert.equal(seg1k?.time, "4'30\"");
+  assert.equal(seg5k?.timeSec, 1450);
+  assert.equal(seg5k?.time, "24:10");
+
+  const merged = mergePersonalRecordsWithOverrides(ATHLETE_CONFIG.personalRecords, [
+    { distanceKm: 1, surface: "Rua (GPS)", timeSec: 270, time: "4'30\"", pace: "4'30\" /km", paceSecPerKm: 270, date: "31/12/2026", source: "Intervals.icu (Prova 10K)", hasData: true },
+    { distanceKm: 21.0975, surface: "Rua (GPS)", timeSec: 7050, time: "1:57:30", pace: "5'34\" /km", paceSecPerKm: 334, date: "04/04/2027", source: "Intervals.icu (Meia Maratona)", hasData: true }
+  ]);
+  const pr1 = merged.find((p) => p.distanceKm === 1);
+  const prHalf = merged.find((p) => p.dist === "Meia Maratona");
+  assert.equal(pr1?.primary?.time, "4'30\"");
+  assert.equal(prHalf?.isTarget, undefined);
+  assert.equal(prHalf?.primary?.time, "1:57:30");
 });
