@@ -8,7 +8,7 @@ import {
   computeRunRTSS,
   evaluateVolumeProgression
 } from "../lib/loadEngine.js";
-import { evaluateReadiness } from "../lib/readinessEngine.js";
+import { evaluateReadiness, normalizeAlcoholCategory } from "../lib/readinessEngine.js";
 import { buildSynchronizedProtocols } from "../lib/nutritionEngine.js";
 import { buildWeeklyShoeRotation, computeShoeAccumulatedKm, normalizeAndEnrichRuns } from "../lib/runningEngine.js";
 
@@ -163,13 +163,15 @@ test("Itens 1, 2, 4 e 10: Provas 04/04 e 24/04/2027, recordes c/ fonte, Jan/2027
   assert.equal(meia?.dateBR, "04/04/2027");
   assert.equal(praias?.dateBR, "24/04/2027");
 
+  const pr3 = ATHLETE_CONFIG.personalRecords.find((p) => p.distanceKm === 3);
   const pr5 = ATHLETE_CONFIG.personalRecords.find((p) => p.distanceKm === 5);
   const pr10 = ATHLETE_CONFIG.personalRecords.find((p) => p.distanceKm === 10);
   const pr15 = ATHLETE_CONFIG.personalRecords.find((p) => p.distanceKm === 15);
-  assert.equal(pr5?.primary?.time, "25:02");
-  assert.equal(pr10?.primary?.time, "53:24");
+  assert.equal(pr3?.secondary?.time, "14:54");
+  assert.equal(pr5?.primary?.time, "25:20");
+  assert.equal(pr10?.primary?.time, "56:27");
   assert.equal(pr15?.primary?.time, "1:25:24");
-  assert.ok(pr5?.primary?.source && pr10?.primary?.source && pr15?.primary?.source);
+  assert.ok(pr3?.secondary?.source && pr5?.primary?.source && pr10?.primary?.source && pr15?.primary?.source);
 
   // Janeiro de 2027 sem eventos não pode aparecer como "0.0 km"
   const jan27 = calculateSegDomWeeks(2027, 1, [], [], "2026-12-13");
@@ -177,13 +179,37 @@ test("Itens 1, 2, 4 e 10: Provas 04/04 e 24/04/2027, recordes c/ fonte, Jan/2027
   assert.ok(jan27.weeks.every((w) => w.km === "Sem planilha"));
 
   // Álcool >= 2 doses no Check-in 15s gera atenção
-  const resAlc = evaluateReadiness({
+  const resAlcLight = evaluateReadiness({
     todayISO: "2026-12-13",
     wellnessArr: [{ id: "2026-12-13", restingHR: 54 }],
     loadSummary: { ctl: 31, atl: 32, tsb: -1, acwr: 1.03 },
-    checkinToday: { sleepHours: 7.5, patellarPain: 0, tibialPain: 0, alcoholDoses: 2, caffeineMg: 240 }
+    checkinToday: { sleepHours: 7.5, patellarPain: 0, tibialPain: 0 },
+    checkinYesterday: { alcoholCategory: "light", caffeineMg: 240 }
   });
-  assert.equal(resAlc.semaphore, "yellow");
+  assert.equal(resAlcLight.semaphore, "green");
+
+  const resAlcMod = evaluateReadiness({
+    todayISO: "2026-12-13",
+    wellnessArr: [{ id: "2026-12-13", restingHR: 54 }],
+    loadSummary: { ctl: 31, atl: 32, tsb: -1, acwr: 1.03 },
+    checkinToday: { sleepHours: 7.5, patellarPain: 0, tibialPain: 0 },
+    checkinYesterday: { alcoholCategory: "moderate", caffeineMg: 240 }
+  });
+  assert.equal(resAlcMod.semaphore, "yellow");
+
+  const resAlcHeavy = evaluateReadiness({
+    todayISO: "2026-12-13",
+    wellnessArr: [{ id: "2026-12-13", restingHR: 54 }],
+    loadSummary: { ctl: 31, atl: 32, tsb: -1, acwr: 1.03 },
+    checkinToday: { sleepHours: 7.5, patellarPain: 0, tibialPain: 0 },
+    checkinYesterday: { alcoholCategory: "heavy", caffeineMg: 240 }
+  });
+  assert.equal(resAlcHeavy.semaphore, "red");
+
+  assert.equal(normalizeAlcoholCategory(null, 0), "none");
+  assert.equal(normalizeAlcoholCategory(null, 2), "light");
+  assert.equal(normalizeAlcoholCategory(null, 4), "moderate");
+  assert.equal(normalizeAlcoholCategory(null, 5), "heavy");
 });
 
 test("Itens 9, 12 e 14: Km automático dos tênis (print Strava + override), sem cobrança/HRV e periodização termina nas provas", () => {
@@ -195,15 +221,15 @@ test("Itens 9, 12 e 14: Km automático dos tênis (print Strava + override), sem
   });
   const byName = Object.fromEntries(baseShoes.map((s) => [s.name, s]));
   assert.equal(byName["Nimbus 28"].totalKm, 84.1);
-  assert.equal(byName["Novablast 5 Preto"].totalKm, 97.5);
+  assert.equal(byName["Novablast 5 Preto"].totalKm, 105.5);
   assert.equal(byName["Novablast 5 Verde"].totalKm, 224.1);
   assert.equal(byName["Superblast 2"].totalKm, 107.6);
   assert.equal(byName["Trabuco 14"].totalKm, 13.9);
-  assert.equal(byName["Corre 3 Grafeno"].totalKm, 100.4);
+  assert.equal(byName["Corre Grafeno 3"].totalKm, 100.4);
   assert.equal(byName["Megablast"].totalKm, 0);
   assert.equal(byName["Megablast"].warnKm, 450);
   assert.equal(byName["Megablast"].maxKm, 600);
-  assert.equal(byName["Megablast"].needsInitialInput, true);
+  assert.equal(byName["Megablast"].needsInitialInput, false);
 
   // Item 9a + 9b + E: treino <= 13/12/2026 fica travado mesmo se houver override; treino > 13/12 soma e recalcula ao trocar
   const updatedShoes = computeShoeAccumulatedKm({
@@ -213,15 +239,15 @@ test("Itens 9, 12 e 14: Km automático dos tênis (print Strava + override), sem
       { id: "run-12-14", date: "2026-12-14", distKm: 6.0, defaultShoe: "Nimbus 28" },
       { id: "run-12-15", date: "2026-12-15", distKm: 7.0, defaultShoe: "Novablast 5 Preto" }
     ],
-    overridesMap: { "run-12-12": "Novablast 5 Verde", "run-12-15": "Corre 3 Grafeno" },
+    overridesMap: { "run-12-12": "Novablast 5 Verde", "run-12-15": "Corre Grafeno 3" },
     snapshotDateISO: "2026-12-13"
   });
   const uByName = Object.fromEntries(updatedShoes.map((s) => [s.name, s]));
   assert.equal(uByName["Superblast 2"].totalKm, 107.6);
   assert.equal(uByName["Novablast 5 Verde"].totalKm, 224.1);
   assert.equal(uByName["Nimbus 28"].totalKm, 90.1);
-  assert.equal(uByName["Novablast 5 Preto"].totalKm, 97.5);
-  assert.equal(uByName["Corre 3 Grafeno"].totalKm, 107.4);
+  assert.equal(uByName["Novablast 5 Preto"].totalKm, 105.5);
+  assert.equal(uByName["Corre Grafeno 3"].totalKm, 107.4);
 
   // Item 12: Sem leitura de FC no dia de descanso não gera cobrança nem HRV
   const resNoNag = evaluateReadiness({

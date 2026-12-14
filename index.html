@@ -12,292 +12,352 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
   <title>BUD Run • Painel do Atleta - Victor Rafael</title>
-  <link rel="stylesheet" href="/styles.css?v=12">
+  <link rel="stylesheet" href="/styles.css?v=17">
 </head>
 <body>
-  <header class="header">
-    <div class="header-brand">
-      <img src="/icon-192.png?v=3" alt="BUD Run" class="header-logo" width="40" height="40">
-      <div>
-        <h1>BUD Run • Painel do Atleta</h1>
-        <div class="subtitle" id="headerSubtitle">Victor Rafael • Horário de Brasília (America/Sao_Paulo)</div>
-      </div>
-    </div>
-    <div class="header-actions">
-      <button type="button" class="pill-btn" id="privacyToggleBtn" title="Ocultar ou mostrar dados pessoais de saúde">🔒 Modo Privado</button>
-      <button type="button" class="pill-btn" id="openCheckinBtn">📋 Check-in 15s</button>
-      <button type="button" class="pill-btn" id="scrollGymBtn">🏋️‍♂️ Musculação</button>
-      <div class="status" id="syncStatus">
-        <span class="sync-dot"></span>
-        <span id="syncText">Aguardando sincronização...</span>
-      </div>
-      <button type="button" class="refresh-btn" id="refreshBtn" title="Sincronizar agora" aria-label="Sincronizar agora">↻</button>
-    </div>
-  </header>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <nav class="quick-nav" aria-label="Navegação rápida">
-    <a class="quick-nav-pill active" href="#secHoje">Hoje</a>
-    <a class="quick-nav-pill" href="#secGraficos">Gráficos</a>
-    <a class="quick-nav-pill" href="#secNutricao">Nutrição</a>
-    <a class="quick-nav-pill" href="#secCorrida">Corrida &amp; Metas</a>
-    <a class="quick-nav-pill" href="#secTenis">Tênis</a>
-    <a class="quick-nav-pill" href="#secMusculacao">Musculação</a>
-    <a class="quick-nav-pill" href="#secSaude">Suplementos &amp; Estratégia</a>
-  </nav>
+  <!-- PAINEL LATERAL VERTICAL FIXO ESTILO GARMIN CONNECT (220px) -->
+  <aside class="sidebar" id="appSidebar" aria-label="Menu principal">
+    <div class="sidebar-brand">
+      <img src="/icon-192.png?v=3" alt="BUD Run" class="sidebar-logo" width="32" height="32">
+      <span class="sidebar-brand-title">BUD Run</span>
+    </div>
 
-  <!-- STATUS POR ENDPOINT DA API -->
-  <div class="api-status-bar" id="apiStatusBar">
-    <span id="apiSyncInfo">Sincronização Intervals.icu (fuso Brasília) • Verificando...</span>
-    <div class="api-ep-list" id="apiEndpointsList"></div>
+    <nav class="sidebar-nav">
+      <button type="button" class="nav-item active" data-section="secHoje">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>Hoje</span>
+      </button>
+
+      <button type="button" class="nav-item" data-section="secGraficos">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <span>Gráficos</span>
+      </button>
+
+      <button type="button" class="nav-item" data-section="secNutricao">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        <span>Nutrição</span>
+      </button>
+
+      <div class="nav-group" id="navCorridaGroup">
+        <button type="button" class="nav-item nav-parent" data-section="secCorrida" id="navCorridaBtn">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4" r="1.5"/><path d="M9 12l2-3 4 1 2 3"/><path d="M11 9l-2 6-4 2"/><path d="M13 13l3 3-1 5"/></svg>
+          <span>Corrida</span>
+          <span class="nav-chevron" id="navCorridaChevron">▸</span>
+        </button>
+        <div class="nav-submenu" id="navCorridaSubmenu">
+          <button type="button" class="nav-subitem" data-section="secCorrida" data-runtab="challenges">Desafios e 🏆 RP</button>
+          <button type="button" class="nav-subitem" data-section="secCorrida" data-runtab="plan">Planilha de Treinos</button>
+          <button type="button" class="nav-subitem" data-section="secCorrida" data-runtab="overview">Metas</button>
+          <button type="button" class="nav-subitem" data-section="secCorrida" data-runtab="activities">Tabela de Atividades</button>
+          <button type="button" class="nav-subitem" data-section="secCorrida" data-runtab="volume">Volume Semanal &amp; Zonas</button>
+        </div>
+      </div>
+
+      <button type="button" class="nav-item" data-section="secTenis">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h18v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3Z"/><path d="M4 16l2-7 4 2 4-4 5 5 1 4"/></svg>
+        <span>Tênis</span>
+      </button>
+
+      <button type="button" class="nav-item" data-section="secMusculacao">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3 9v6"/><path d="M21 9v6"/><path d="M6.5 12h11"/></svg>
+        <span>Musculação</span>
+      </button>
+
+      <button type="button" class="nav-item" data-section="secCheckin">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="m9 13 2 2 4-4"/></svg>
+        <span>Check-in</span>
+      </button>
+
+      <button type="button" class="nav-item" data-section="secEstrategia">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/></svg>
+        <span>Estratégia</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mostrar ou esconder menu">▸ Menu</button>
+        <div>
+          <div class="topbar-title">Painel do Atleta</div>
+          <div class="subtitle" id="headerSubtitle">Victor Rafael • Horário de Brasília (America/Sao_Paulo)</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn" id="openCheckinBtn">📋 Check-in 15s</button>
+        <button type="button" class="pill-btn" id="scrollGymBtn">🏋️‍♂️ Musculação</button>
+        <button type="button" class="pill-btn" id="quickRunBtn">🏃‍♂️ Corridas</button>
+        <div class="status" id="syncStatus">
+          <span class="sync-dot"></span>
+          <span id="syncText">Aguardando sincronização...</span>
+        </div>
+        <button type="button" class="refresh-btn" id="refreshBtn" title="Sincronizar agora" aria-label="Sincronizar agora">↻</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ALERTAS DE PROGRESSÃO DE VOLUME (>10%) -->
+      <div class="alert-banner" id="volumeAlertsBanner" style="display: none;">
+        <div class="alert-banner-title">⚠️ Atenção na Progressão de Carga / Volume</div>
+        <ul id="volumeAlertsList"></ul>
+      </div>
+
+      <!-- SEÇÃO 1: HOJE (INICIAL) -->
+      <section id="secHoje" class="app-section is-active-section">
+        <div class="section-head">
+          <div class="section-title">⚡ Decisão Pré-Treino de Hoje</div>
+          <div class="section-meta" id="metaConfigHoje">Parâmetros atualizados em -</div>
+        </div>
+        <div class="exec-grid">
+          <article class="exec-card" id="cardReadiness">
+            <div class="exec-kicker">
+              <span>1. Prontidão do Corpo</span>
+              <span class="sem-badge" id="readinessBadge">Verificando</span>
+            </div>
+            <div class="exec-line-verdict" id="readinessVerdict">Sincronizando...</div>
+            <div class="exec-line-do" id="readinessAction">Aguarde a leitura de hoje.</div>
+            <div class="exec-line-warn" id="readinessWarn" style="display: none;"></div>
+            <details class="tech-details">
+              <summary>Ver detalhes</summary>
+              <div class="tech-body" id="readinessTechDetails">Aguardando dados...</div>
+            </details>
+          </article>
+
+          <article class="exec-card" id="cardWorkout">
+            <div class="exec-kicker">
+              <span>2. Treino &amp; Foco de Hoje</span>
+              <span class="tag-chip" id="workoutPhaseTag">Ciclo 16 sem</span>
+            </div>
+            <div class="exec-line-verdict" id="workoutName">-</div>
+            <div class="exec-line-do" id="workoutAction">Sincronizando treino de hoje...</div>
+            <div class="exec-line-warn" id="workoutWarn" style="display: none;"></div>
+            <details class="tech-details">
+              <summary>Ver detalhes do treino e semana</summary>
+              <div class="tech-body" id="workoutTechDetails">-</div>
+            </details>
+          </article>
+
+          <article class="exec-card" id="cardNutrition">
+            <div class="exec-kicker">
+              <span>3. Meta Nutricional Hoje</span>
+              <span class="tag-chip green" id="nutriDayBadge">-</span>
+            </div>
+            <div class="exec-line-verdict" id="nutriKcalVal">-</div>
+            <div class="exec-line-do" id="nutriAction">Carregando macros do dia...</div>
+            <div class="exec-line-warn" id="nutriWarn" style="display: none;"></div>
+            <details class="tech-details">
+              <summary>Ver detalhes (g/kg, média semanal e creatina)</summary>
+              <div class="tech-body" id="nutriTechDetails">-</div>
+            </details>
+          </article>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 2: GRÁFICOS -->
+      <section id="secGraficos" class="panel-card app-section">
+        <div class="section-head">
+          <div class="section-title">📈 Painel de Evolução &amp; Tendências</div>
+          <div class="tabs-row" style="margin-bottom: 0;" id="pmcModeTabs">
+            <button type="button" class="tab-pill active" data-pmc="calibrated">Carga por Ritmo (rTSS)</button>
+            <button type="button" class="tab-pill" data-pmc="raw">Bruto Intervals (HRSS)</button>
+          </div>
+        </div>
+        <div class="charts-grid" id="chartsGrid"></div>
+        <details class="alt-details" id="moreChartsDetails" style="margin-top: 12px;">
+          <summary>📊 Ver outros gráficos (Batimento de Repouso, Eficiência nos Longões e Sono)</summary>
+          <div class="charts-grid" id="extraChartsGrid" style="margin-top: 12px;"></div>
+        </details>
+      </section>
+
+      <!-- SEÇÃO 3: NUTRIÇÃO -->
+      <section id="secNutricao" class="protocol-card app-section">
+        <div class="protocol-top">
+          <div class="protocol-heading">🍽️ PROTOCOLO DO DIA &amp; NUTRIÇÃO <span class="tag-chip green" id="protoBadge">-</span></div>
+          <div class="tabs-row" style="margin-bottom: 0;" id="protoPills">
+            <button type="button" class="tab-pill active" id="protoPillToday" data-preset="today">Hoje</button>
+            <button type="button" class="tab-pill" data-preset="double">Seg/Ter/Qui</button>
+            <button type="button" class="tab-pill" data-preset="wednesday">Qua (Pernas)</button>
+            <button type="button" class="tab-pill" data-preset="friday">Sex (Pré-Longão)</button>
+            <button type="button" class="tab-pill" data-preset="saturday">Sáb (Longão)</button>
+            <button type="button" class="tab-pill" data-preset="sunday">Dom (Teto)</button>
+          </div>
+        </div>
+        <div class="protocol-sub" id="protoDayLabel" style="margin-bottom: 10px;">Sincronizando com o calendário...</div>
+
+        <div class="macro-strip">
+          <div class="macro-pill"><div class="macro-label">Calorias (4P+4C+9G)</div><div class="macro-val" id="macroKcal">-</div><div class="macro-sub" id="macroKcalSub">-</div></div>
+          <div class="macro-pill"><div class="macro-label">Carboidrato</div><div class="macro-val" id="macroCarbs" style="color: var(--primary);">-</div><div class="macro-sub" id="macroCarbsKg">-</div></div>
+          <div class="macro-pill"><div class="macro-label">Proteína</div><div class="macro-val" id="macroProt" style="color: var(--accent);">-</div><div class="macro-sub" id="macroProtKg">-</div></div>
+          <div class="macro-pill"><div class="macro-label">Gordura</div><div class="macro-val" id="macroFat" style="color: var(--gold);">-</div><div class="macro-sub" id="macroFatKg">-</div></div>
+          <div class="macro-pill"><div class="macro-label">Água / Creatina</div><div class="macro-val" id="macroWater">-</div><div class="macro-sub" id="macroCreatine">Creatina 6 g/dia (café)</div></div>
+        </div>
+
+        <div class="daily-totals-strip" id="dailyTotalsStrip"></div>
+
+        <div class="protocol-alerts">
+          <div class="protocol-alerts-title" id="protoAlertsTitle">⚡ Pontos-Chave</div>
+          <ul id="protoAlertsList"></ul>
+        </div>
+
+        <div class="meal-list" id="protoMealList"></div>
+
+        <div class="gel-box" id="protoGelBox" style="display: none;">
+          <div class="gel-box-title" id="protoGelTitle">🔋 Intra-Treino (g/h &amp; Sódio)</div>
+          <div id="protoGelList"></div>
+        </div>
+
+        <details class="alt-details" id="protoAltDetails" style="display: none;">
+          <summary>🔄 Ver substituições e fechamento da média semanal (Seg–Dom)</summary>
+          <div class="alt-grid" id="protoAltGrid"></div>
+          <div id="weeklyNutritionBox" style="margin-top: 12px;"></div>
+        </details>
+      </section>
+
+      <!-- SEÇÃO 4: CORRIDA -->
+      <section id="secCorrida" class="panel-card app-section">
+        <div class="section-head">
+          <div class="section-title">🏃‍♂️ Corrida, Metas &amp; Histórico</div>
+          <div class="section-meta" id="metaRunning">-</div>
+        </div>
+
+        <div class="tabs-row" id="runningTabs">
+          <button type="button" class="tab-pill active" data-runtab="challenges">Desafios e 🏆 RP</button>
+          <button type="button" class="tab-pill" data-runtab="plan">📅 Planilha de Treinos</button>
+          <button type="button" class="tab-pill" data-runtab="overview">Metas</button>
+          <button type="button" class="tab-pill" data-runtab="activities">Tabela de Atividades</button>
+          <button type="button" class="tab-pill" data-runtab="volume">Volume Semanal &amp; Zonas</button>
+        </div>
+
+        <div id="runTabChallenges">
+          <div class="countdown-grid" id="raceCountdownGrid"></div>
+          <div class="pr-grid" id="prGridContainer"></div>
+        </div>
+
+        <div id="runTabOverview" style="display: none;">
+          <div class="two-col-grid" id="goalViabilityGrid" style="margin-bottom: 16px;"></div>
+          <div class="info-box" id="periodizationBox"></div>
+        </div>
+
+        <div id="runTabPlan" style="display: none;">
+          <div id="trainingPlanContent"></div>
+        </div>
+
+        <div id="runTabActivities" style="display: none;">
+          <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;" id="activitiesSubtitle">-</div>
+          <div class="table-wrap">
+            <table class="data-table activities-table">
+              <thead>
+                <tr>
+                  <th>Período</th>
+                  <th>Data</th>
+                  <th>Treino</th>
+                  <th>Tempo</th>
+                  <th>Distância</th>
+                  <th>Tênis usado</th>
+                  <th>Elevação</th>
+                  <th>Pace</th>
+                </tr>
+              </thead>
+              <tbody id="activitiesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="runTabVolume" style="display: none;">
+          <div class="volume-grid">
+            <div class="volume-card">
+              <div class="volume-header">
+                <div style="font-weight:700; color:#fff;" id="prevMonthName">-</div>
+                <div class="tag-chip green" id="prevMonthTotal">-</div>
+              </div>
+              <div id="prevMonthWeeks"></div>
+            </div>
+            <div class="volume-card">
+              <div class="volume-header">
+                <div style="font-weight:700; color:#fff;" id="currMonthName">-</div>
+                <div class="tag-chip" id="currMonthTotal">-</div>
+              </div>
+              <div id="currMonthWeeks"></div>
+            </div>
+            <div class="volume-card" id="nextMonthCard">
+              <div class="volume-header">
+                <div style="font-weight:700; color:#fff;" id="nextMonthName">-</div>
+                <div class="tag-chip gold" id="nextMonthTotal">Planejado</div>
+              </div>
+              <div id="nextMonthWeeks"></div>
+            </div>
+          </div>
+          <div class="info-box" style="margin-bottom: 14px;">
+            <h4>📊 Volume Mensal (Escala Comum • Últimos 6 Meses + Mês Atual Parcial)</h4>
+            <div class="history-grid" id="sixMonthsGrid"></div>
+          </div>
+          <div class="info-box">
+            <h4>🎯 Zonas de Pace e FC (Derivadas dos Recordes Atuais + LTHR 177 bpm)</h4>
+            <div class="table-wrap">
+              <table class="data-table" id="zonesTable"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 5: TÊNIS -->
+      <section id="secTenis" class="panel-card app-section">
+        <div class="section-head">
+          <div class="section-title">👟 Tênis, Rodízio da Semana &amp; Vida Útil</div>
+          <div class="tag-chip" id="shoeWeekBadge">-</div>
+        </div>
+        <div id="shoeHighlightBox" class="exec-action" style="margin-bottom: 12px;"></div>
+        <div class="shoe-grid" id="shoeScheduleGrid"></div>
+        <div class="info-box">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h4 style="margin:0;">Desgaste Acumulado &amp; Alerta de Troca</h4>
+            <span class="tag-chip green">Km automático pelo rodízio (base Strava 13/12)</span>
+          </div>
+          <div class="shoe-grid" id="shoeWearGrid"></div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 6: MUSCULAÇÃO -->
+      <section id="secMusculacao" class="panel-card app-section">
+        <div class="section-head">
+          <div class="section-title">🏋️‍♂️ Ficha de Musculação (A-B-C-A-B)</div>
+          <div class="section-meta" id="metaGym">-</div>
+        </div>
+        <div class="tabs-row" id="gymSeriesPills">
+          <button type="button" class="tab-pill active" data-series="A">Série A (Seg/Qui)</button>
+          <button type="button" class="tab-pill" data-series="B">Série B (Ter/Sex)</button>
+          <button type="button" class="tab-pill" data-series="C">Série C (Qua Pernas)</button>
+        </div>
+        <div id="gymSheetContent"></div>
+      </section>
+
+      <!-- SEÇÃO 7: CHECK-IN -->
+      <section id="secCheckin" class="panel-card app-section">
+        <div class="section-head">
+          <div class="section-title">📋 Check-in Diário Rápido (15s)</div>
+          <button type="button" class="btn-secondary" id="openCheckinFromSecBtn">📋 Preencher / Editar Check-in</button>
+        </div>
+        <div id="checkinSummaryBox"></div>
+      </section>
+
+      <!-- SEÇÃO 8: ESTRATÉGIA -->
+      <section id="secEstrategia" class="panel-card app-section">
+        <div class="section-head">
+          <div class="section-title">🧭 Suplementação &amp; Estratégia Global</div>
+        </div>
+        <div id="fixedSupplementsBox" style="margin-bottom: 14px;"></div>
+        <div id="globalStrategyBox"></div>
+      </section>
+    </main>
+
+    <footer class="footer" id="footerText">
+      BUD Run • Compilado em 14/12/2026 às 11:58 (BRT) • Atualizado automaticamente via Intervals.icu API
+    </footer>
   </div>
-
-  <!-- ALERTAS DE PROGRESSÃO DE VOLUME (>10%) -->
-  <div class="alert-banner" id="volumeAlertsBanner" style="display: none;">
-    <div class="alert-banner-title">⚠️ Atenção na Progressão de Carga / Volume</div>
-    <ul id="volumeAlertsList"></ul>
-  </div>
-
-  <!-- P1.1 TOPO EXECUTIVO PRÉ-TREINO: 3 DECISÕES EM 10 SEGUNDOS -->
-  <section id="secHoje" class="section-anchor">
-    <div class="section-head">
-      <div class="section-title">⚡ Decisão Pré-Treino de Hoje</div>
-      <div class="section-meta" id="metaConfigHoje">Parâmetros atualizados em -</div>
-    </div>
-    <div class="exec-grid">
-      <!-- DECISÃO 1: PRONTIDÃO -->
-      <article class="exec-card" id="cardReadiness">
-        <div class="exec-kicker">
-          <span>1. Prontidão do Corpo</span>
-          <span class="sem-badge" id="readinessBadge">Verificando</span>
-        </div>
-        <div class="exec-line-verdict" id="readinessVerdict">Sincronizando...</div>
-        <div class="exec-line-do" id="readinessAction">Aguarde a leitura de hoje.</div>
-        <div class="exec-line-warn" id="readinessWarn" style="display: none;"></div>
-        <details class="tech-details">
-          <summary>Ver detalhes</summary>
-          <div class="tech-body" id="readinessTechDetails">Aguardando dados...</div>
-        </details>
-      </article>
-
-      <!-- DECISÃO 2: TREINO & FOCO DO DIA -->
-      <article class="exec-card" id="cardWorkout">
-        <div class="exec-kicker">
-          <span>2. Treino &amp; Foco de Hoje</span>
-          <span class="tag-chip" id="workoutPhaseTag">Ciclo 16 sem</span>
-        </div>
-        <div class="exec-line-verdict" id="workoutName">-</div>
-        <div class="exec-line-do" id="workoutAction">Sincronizando treino de hoje...</div>
-        <div class="exec-line-warn" id="workoutWarn" style="display: none;"></div>
-        <details class="tech-details">
-          <summary>Ver detalhes do treino e semana</summary>
-          <div class="tech-body" id="workoutTechDetails">-</div>
-        </details>
-      </article>
-
-      <!-- DECISÃO 3: META NUTRICIONAL DO DIA -->
-      <article class="exec-card" id="cardNutrition">
-        <div class="exec-kicker">
-          <span>3. Meta Nutricional Hoje</span>
-          <span class="tag-chip green" id="nutriDayBadge">-</span>
-        </div>
-        <div class="exec-line-verdict sensitive-val" id="nutriKcalVal">-</div>
-        <div class="exec-line-do sensitive-val" id="nutriAction">Carregando macros do dia...</div>
-        <div class="exec-line-warn sensitive-val" id="nutriWarn" style="display: none;"></div>
-        <details class="tech-details">
-          <summary>Ver detalhes (g/kg, média semanal e creatina)</summary>
-          <div class="tech-body sensitive-val" id="nutriTechDetails">-</div>
-        </details>
-      </article>
-    </div>
-  </section>
-
-  <!-- P1.2 GRÁFICOS DE EVOLUÇÃO -->
-  <section id="secGraficos" class="panel-card section-anchor is-collapsed" data-collapsible="1">
-    <div class="section-head section-collapse-toggle">
-      <div class="section-title">📈 Painel de Evolução &amp; Tendências</div>
-      <div class="tabs-row" style="margin-bottom: 0;" id="pmcModeTabs">
-        <button type="button" class="tab-pill active" data-pmc="calibrated">Carga por Ritmo (rTSS)</button>
-        <button type="button" class="tab-pill" data-pmc="raw">Bruto Intervals (HRSS)</button>
-      </div>
-    </div>
-    <div class="charts-grid" id="chartsGrid"></div>
-    <details class="alt-details" id="moreChartsDetails" style="margin-top: 12px;">
-      <summary>📊 Ver outros gráficos (Batimento de Repouso, Eficiência nos Longões e Sono)</summary>
-      <div class="charts-grid" id="extraChartsGrid" style="margin-top: 12px;"></div>
-    </details>
-  </section>
-
-  <!-- P0.4 + P0.5 PROTOCOLO NUTRICIONAL SINCRONIZADO -->
-  <section id="secNutricao" class="protocol-card section-anchor is-collapsed" data-collapsible="1">
-    <div class="protocol-top section-collapse-toggle">
-      <div class="protocol-heading">🍽️ Protocolo do Dia &amp; Nutrição <span class="tag-chip green" id="protoBadge">-</span></div>
-      <div class="tabs-row" style="margin-bottom: 0;" id="protoPills">
-        <button type="button" class="tab-pill active" id="protoPillToday" data-preset="today">Hoje</button>
-        <button type="button" class="tab-pill" data-preset="double">Seg/Ter/Qui</button>
-        <button type="button" class="tab-pill" data-preset="wednesday">Qua (Pernas)</button>
-        <button type="button" class="tab-pill" data-preset="friday">Sex (Pré-Longo)</button>
-        <button type="button" class="tab-pill" data-preset="saturday">Sáb (Longão)</button>
-        <button type="button" class="tab-pill" data-preset="sunday">Dom (Teto)</button>
-      </div>
-    </div>
-    <div class="protocol-sub" id="protoDayLabel" style="margin-bottom: 10px;">Sincronizando com o calendário...</div>
-
-    <div class="macro-strip sensitive-val">
-      <div class="macro-pill"><div class="macro-label">Calorias (4P+4C+9G)</div><div class="macro-val" id="macroKcal">-</div><div class="macro-sub" id="macroKcalSub">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Carboidrato</div><div class="macro-val" id="macroCarbs" style="color: var(--primary);">-</div><div class="macro-sub" id="macroCarbsKg">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Proteína</div><div class="macro-val" id="macroProt" style="color: var(--accent);">-</div><div class="macro-sub" id="macroProtKg">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Gordura</div><div class="macro-val" id="macroFat" style="color: var(--gold);">-</div><div class="macro-sub" id="macroFatKg">-</div></div>
-      <div class="macro-pill"><div class="macro-label">Água / Creatina</div><div class="macro-val" id="macroWater">-</div><div class="macro-sub" id="macroCreatine">Creatina 6 g/dia (café)</div></div>
-    </div>
-
-    <div class="daily-totals-strip sensitive-val" id="dailyTotalsStrip"></div>
-
-    <div class="protocol-alerts sensitive-val">
-      <div class="protocol-alerts-title" id="protoAlertsTitle">⚡ Pontos-Chave</div>
-      <ul id="protoAlertsList"></ul>
-    </div>
-
-    <div class="meal-list sensitive-val" id="protoMealList"></div>
-
-    <div class="gel-box sensitive-val" id="protoGelBox" style="display: none;">
-      <div class="gel-box-title" id="protoGelTitle">🔋 Intra-Treino (g/h &amp; Sódio)</div>
-      <div id="protoGelList"></div>
-    </div>
-
-    <details class="alt-details sensitive-val" id="protoAltDetails" style="display: none;">
-      <summary>🔄 Ver substituições e fechamento da média semanal (Seg–Dom)</summary>
-      <div class="alt-grid" id="protoAltGrid"></div>
-      <div id="weeklyNutritionBox" style="margin-top: 12px;"></div>
-    </details>
-  </section>
-
-  <!-- P1.3 CORRIDA, METAS, PERIODIZAÇÃO, RECORDES & ATIVIDADES -->
-  <section id="secCorrida" class="panel-card section-anchor is-collapsed" data-collapsible="1">
-    <div class="section-head section-collapse-toggle">
-      <div class="section-title">🏃‍♂️ Corrida, Metas &amp; Histórico</div>
-      <div class="section-meta" id="metaRunning">-</div>
-    </div>
-
-    <div class="tabs-row" id="runningTabs">
-      <button type="button" class="tab-pill active" data-runtab="challenges">Desafios e 🏆 RP</button>
-      <button type="button" class="tab-pill" data-runtab="overview">Metas &amp; 16 Semanas</button>
-      <button type="button" class="tab-pill" data-runtab="activities">Tabela de Atividades</button>
-      <button type="button" class="tab-pill" data-runtab="volume">Volume Semanal &amp; Zonas</button>
-    </div>
-
-    <div id="runTabChallenges">
-      <div class="countdown-grid" id="raceCountdownGrid"></div>
-      <div class="pr-grid" id="prGridContainer"></div>
-    </div>
-
-    <div id="runTabOverview" style="display: none;">
-      <div class="two-col-grid" id="goalViabilityGrid" style="margin-bottom: 16px;"></div>
-      <div class="info-box" id="periodizationBox"></div>
-    </div>
-
-    <div id="runTabActivities" style="display: none;">
-      <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;" id="activitiesSubtitle">-</div>
-      <div class="table-wrap">
-        <table class="data-table activities-table">
-          <thead>
-            <tr>
-              <th>Período</th>
-              <th>Data</th>
-              <th>Treino</th>
-              <th>Tempo</th>
-              <th>Distância</th>
-              <th>Tênis usado</th>
-              <th>Elevação</th>
-              <th>Pace</th>
-            </tr>
-          </thead>
-          <tbody id="activitiesTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div id="runTabVolume" style="display: none;">
-      <div class="volume-grid">
-        <div class="volume-card">
-          <div class="volume-header">
-            <div style="font-weight:700; color:#fff;" id="prevMonthName">-</div>
-            <div class="tag-chip green" id="prevMonthTotal">-</div>
-          </div>
-          <div id="prevMonthWeeks"></div>
-        </div>
-        <div class="volume-card">
-          <div class="volume-header">
-            <div style="font-weight:700; color:#fff;" id="currMonthName">-</div>
-            <div class="tag-chip" id="currMonthTotal">-</div>
-          </div>
-          <div id="currMonthWeeks"></div>
-        </div>
-        <div class="volume-card" id="nextMonthCard">
-          <div class="volume-header">
-            <div style="font-weight:700; color:#fff;" id="nextMonthName">-</div>
-            <div class="tag-chip gold" id="nextMonthTotal">Planejado</div>
-          </div>
-          <div id="nextMonthWeeks"></div>
-        </div>
-      </div>
-      <div class="info-box" style="margin-bottom: 14px;">
-        <h4>📊 Volume Mensal (Escala Comum • Últimos 6 Meses + Mês Atual Parcial)</h4>
-        <div class="history-grid" id="sixMonthsGrid"></div>
-      </div>
-      <div class="info-box">
-        <h4>🎯 Zonas de Pace e FC (Derivadas dos Recordes Atuais + LTHR 177 bpm)</h4>
-        <div class="table-wrap">
-          <table class="data-table" id="zonesTable"></table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- P1.4 TÊNIS & VIDA ÚTIL -->
-  <section id="secTenis" class="panel-card section-anchor is-collapsed" data-collapsible="1">
-    <div class="section-head section-collapse-toggle">
-      <div class="section-title">👟 Tênis, Rodízio da Semana &amp; Vida Útil</div>
-      <div class="tag-chip" id="shoeWeekBadge">-</div>
-    </div>
-    <div id="shoeHighlightBox" class="exec-action" style="margin-bottom: 12px;"></div>
-    <div class="shoe-grid" id="shoeScheduleGrid"></div>
-    <div class="info-box">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-        <h4 style="margin:0;">Desgaste Acumulado &amp; Alerta de Troca</h4>
-        <span class="tag-chip green">Km automático pelo rodízio (base Strava 13/12)</span>
-      </div>
-      <div class="shoe-grid" id="shoeWearGrid"></div>
-    </div>
-  </section>
-
-  <!-- MUSCULAÇÃO: SOMENTE FICHA A/B/C -->
-  <section id="secMusculacao" class="panel-card section-anchor is-collapsed" data-collapsible="1">
-    <div class="section-head section-collapse-toggle">
-      <div class="section-title">🏋️‍♂️ Ficha de Musculação (A-B-C-A-B)</div>
-      <div class="section-meta" id="metaGym">-</div>
-    </div>
-    <div class="tabs-row" id="gymSeriesPills">
-      <button type="button" class="tab-pill active" data-series="A">Série A (Seg/Qui)</button>
-      <button type="button" class="tab-pill" data-series="B">Série B (Ter/Sex)</button>
-      <button type="button" class="tab-pill" data-series="C">Série C (Qua Pernas)</button>
-    </div>
-    <div id="gymSheetContent"></div>
-  </section>
-
-  <!-- CHECK-IN RÁPIDO, SUPLEMENTAÇÃO FIXA & ESTRATÉGIA GLOBAL -->
-  <section id="secSaude" class="panel-card section-anchor is-collapsed" data-collapsible="1">
-    <div class="section-head section-collapse-toggle">
-      <div class="section-title">🧬 Check-in Diário, Suplementação Fixa &amp; Estratégia Global</div>
-      <button type="button" class="btn-secondary" id="openCheckinFromSecBtn">📋 Check-in 15s</button>
-    </div>
-    <div id="checkinSummaryBox" class="sensitive-val" style="margin-bottom: 14px;"></div>
-    <div id="fixedSupplementsBox" class="sensitive-val" style="margin-bottom: 14px;"></div>
-    <div id="globalStrategyBox" class="sensitive-val"></div>
-  </section>
-
-  <footer class="footer" id="footerText">
-    BUD Run • Compilado em 13/12/2026 às 21:39 (BRT) • Atualizado automaticamente via Intervals.icu API
-  </footer>
 
   <!-- MODAL PADRÃO DE EDIÇÃO E CONFIRMAÇÃO (TÊNIS / KM INICIAL) -->
   <div class="modal-backdrop" id="actionModal" role="dialog" aria-modal="true" aria-labelledby="actionModalTitle">
@@ -337,6 +397,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=11"></script>
+  <script type="module" src="/app.js?v=21"></script>
 </body>
 </html>

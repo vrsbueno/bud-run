@@ -1,16 +1,57 @@
-import { getNowBRT, formatDM, formatDMY, getWeekBoundsMonSun } from "/lib/brtDate.js";
-import { evaluateReadiness } from "/lib/readinessEngine.js";
+import { getNowBRT, formatDM, formatDMY, getWeekBoundsMonSun, addDaysISO } from "/lib/brtDate.js";
+import { evaluateReadiness, normalizeAlcoholCategory, formatAlcoholLabel } from "/lib/readinessEngine.js";
 import { computeShoeAccumulatedKm } from "/lib/runningEngine.js";
-import { bindChartTooltips, buildBarChartHTML, buildLineChartHTML } from "/lib/charts.js";
+import { bindChartTooltips, buildBarChartHTML, buildLineChartHTML } from "/lib/charts.js?v=2";
 
 const KEYS = {
   apiCache: "bud_run_api_cache_v6",
   privacy: "bud_run_privacy_v1",
   pin: "bud_run_pin_v1",
   checkins: "bud_run_checkins_v1",
-  shoeOverrides: "bud_run_shoe_overrides_v1",
-  shoeMissingInit: "bud_run_shoe_missing_init_v1"
+  shoeOverrides: "bud_run_shoe_overrides_v1"
 };
+
+function fmtDec(val, digits = 1) {
+  const num = Number(val);
+  return Number.isFinite(num) ? num.toFixed(digits).replace(".", ",") : "-";
+}
+
+function getWorkoutPaceZoneAdvice(workoutName, zones = [], semaphore = "green") {
+  const name = String(workoutName || "");
+  if (!name || /descanso/i.test(name)) return null;
+  const byZ = Object.fromEntries((zones || []).map((z) => [z.zone, z]));
+  const z1 = byZ.Z1 || { zone: "Z1", paceRange: "6'25\"–7'00\" /km", hrRange: "< 140 bpm" };
+  const z2 = byZ.Z2 || { zone: "Z2", paceRange: "5'50\"–6'25\" /km", hrRange: "140–149 bpm" };
+  const z3 = byZ.Z3 || { zone: "Z3", paceRange: "5'36\"–5'50\" /km", hrRange: "150–162 bpm" };
+  const z4 = byZ.Z4 || { zone: "Z4", paceRange: "5'18\"–5'36\" /km", hrRange: "163–176 bpm" };
+  const z5 = byZ.Z5 || { zone: "Z5", paceRange: "4'40\"–5'17\" /km", hrRange: "177–195 bpm" };
+
+  if (/28\s*praias|trail/i.test(name)) {
+    return `Z2–Z3 (${z2.hrRange} / ${z3.hrRange}) — controle por FC nas subidas`;
+  }
+  if (/meia|21/i.test(name)) {
+    return `${z3.zone} Ritmo Meia (${z3.paceRange} • ${z3.hrRange})`;
+  }
+  if (/prova/i.test(name) && /10\s*k/i.test(name)) {
+    return `${z4.zone} Meta 10K (${z4.paceRange} • ${z4.hrRange})`;
+  }
+  if (/tiro|rampa|pir[aâ]mide|fartlek|interval|100m|200m|400m|rec\s*\d/i.test(name)) {
+    if (semaphore === "yellow" || semaphore === "red") {
+      return `Segure hoje em ${z1.zone}–${z2.zone} (${z2.paceRange} • ${z2.hrRange})`;
+    }
+    return `Aquec. ${z2.zone} (${z2.paceRange}) • Tiros ${z4.zone}–${z5.zone} (${z5.paceRange} • ${z5.hrRange})`;
+  }
+  if (/progressivo|ritmo|tempo/i.test(name)) {
+    return `${z2.zone}→${z4.zone} (${z2.paceRange} fechando em ${z4.paceRange})`;
+  }
+  if (/long[aã]o/i.test(name)) {
+    return `${z2.zone} Aeróbico (${z2.paceRange} • ${z2.hrRange})`;
+  }
+  if (/regenerat|6k\s*leve|solto/i.test(name)) {
+    return `${z1.zone} Regenerativo (${z1.paceRange} • ${z1.hrRange})`;
+  }
+  return `${z1.zone}–${z2.zone} (${z2.paceRange} • ${z2.hrRange})`;
+}
 
 function getDefaultGymSeries() {
   const wd = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short" }).format(new Date());
@@ -61,8 +102,9 @@ function renderExecutiveTop(data) {
   const todayISO = data.todayISO || getNowBRT().todayISO;
   const checkins = readLS(KEYS.checkins, []);
   const checkinToday = checkins.find((c) => c.dateISO === todayISO) || null;
+  const checkinYesterday = checkins.find((c) => c.dateISO === addDaysISO(todayISO, -1)) || null;
 
-  // Reavalia prontidão combinando API + check-in de hoje
+  // Reavalia prontidão combinando API + check-in de hoje + cafeína/álcool de ontem
   const readiness = evaluateReadiness({
     todayISO,
     wellnessArr: (data.charts?.wellnessSeries || []).map((w) => ({
@@ -76,6 +118,7 @@ function renderExecutiveTop(data) {
     todayWorkout: data.todayWorkout,
     tomorrowWorkout: data.nextWorkout,
     checkinToday,
+    checkinYesterday,
     profileRhrFallback: data.athlete?.restingHrProfileBpm || 54
   });
   appState.latestReadiness = readiness;
@@ -100,7 +143,6 @@ function renderExecutiveTop(data) {
 
   const cal = data.loadSummary?.calibrated || {};
   const raw = data.loadSummary?.rawIntervals || {};
-  const doc = data.loadSummary?.methodologyDoc || {};
   const rhrDetail = readiness.rhrIsToday
     ? `${readiness.rhrToday} bpm hoje (${readiness.rhrRefDateBR}, habitual ${readiness.rhrBaseline} bpm)`
     : (readiness.lastKnownRhr
@@ -109,18 +151,29 @@ function renderExecutiveTop(data) {
   document.getElementById("readinessTechDetails").innerHTML = `
     <strong>Batimento em repouso:</strong> <span class="sensitive-val">${esc(rhrDetail)}</span><br>
     <strong>Recomendação:</strong> ${esc(readiness.actionRecommendation)}<br>
-    <strong>Carga por ritmo (rTSS):</strong> Base 42d ${cal.ctl}, Cansaço 7d ${cal.atl}, Saldo ${cal.tsb > 0 ? "+" : ""}${cal.tsb}, Relação ${cal.acwr ?? "-"}<br>
-    <strong>Bruto Intervals (HRSS):</strong> CTL ${raw.ctl ?? 0}, ATL ${raw.atl ?? 0}, TSB ${raw.tsb ?? 0}<br>
-    <strong>Cálculo de carga:</strong> ${esc(doc.formulaCTL || "")} • ${esc(doc.formulaATL || "")}<br>
+    <strong>Carga por ritmo:</strong> Base 42d ${fmtDec(cal.ctl)}, Cansaço 7d ${fmtDec(cal.atl)}, Saldo ${cal.tsb > 0 ? "+" : ""}${fmtDec(cal.tsb)}, Relação ${cal.acwr != null ? fmtDec(cal.acwr, 2) : "-"}<br>
+    <strong>Bruto Intervals:</strong> Base ${fmtDec(raw.ctl ?? 0)}, Cansaço ${fmtDec(raw.atl ?? 0)}, Saldo ${fmtDec(raw.tsb ?? 0)}<br>
+    <strong>Cálculo de carga:</strong> Média móvel exponencial de 42 dias (base) e 7 dias (cansaço)<br>
     <strong>Fuso:</strong> America/Sao_Paulo (UTC-3)
   `;
 
   // Card 2: Treino & Foco (3 linhas curtas)
   const w = data.todayWorkout || {};
   const phase = data.periodization?.activePhase;
-  document.getElementById("workoutPhaseTag").textContent = data.periodization?.currentWeekOf16 > 0
-    ? `Sem ${data.periodization.currentWeekOf16}/16`
-    : `${phase?.label || "Pré-ciclo"}`;
+  const phaseTagEl = document.getElementById("workoutPhaseTag");
+  if (data.periodization?.currentWeekOf16 > 0) {
+    phaseTagEl.textContent = `Ciclo ${data.periodization.currentWeekOf16}/16`;
+    const tip = `Semana ${data.periodization.currentWeekOf16} de 16 do ciclo para a Meia Maratona de SP (04/04/2027) — Fase: ${phase?.phase || phase?.label || "-"}.`;
+    phaseTagEl.classList.add("has-tooltip");
+    phaseTagEl.setAttribute("data-tip", tip);
+    phaseTagEl.setAttribute("title", tip);
+  } else {
+    phaseTagEl.textContent = `${phase?.label || "Pré-ciclo"}`;
+    const tip = `Período preparatório antes das 16 semanas da Meia Maratona de SP (04/04/2027).`;
+    phaseTagEl.classList.add("has-tooltip");
+    phaseTagEl.setAttribute("data-tip", tip);
+    phaseTagEl.setAttribute("title", tip);
+  }
   document.getElementById("workoutName").textContent = w.name || "Descanso de Corrida";
 
   const curWeeks = data.volumeStats?.currentMonth?.weeks || [];
@@ -132,24 +185,24 @@ function renderExecutiveTop(data) {
   const shoeText = w.recommendedShoe
     ? ` • Tênis: ${w.recommendedShoe.shoe}`
     : (data.shoeRotation?.highlight ? ` • Próx. (${data.shoeRotation.highlight.dayShort}): ${data.shoeRotation.highlight.shoe}` : "");
+  const zones = data.athleteConfig?.trainingZones || [];
+  const todayZoneTip = getWorkoutPaceZoneAdvice(w.name, zones, readiness.semaphore);
+  const nextZoneTip = data.nextWorkout ? getWorkoutPaceZoneAdvice(data.nextWorkout.name, zones, "green") : null;
   const isRest = /descanso/i.test(w.name || "");
-  document.getElementById("workoutAction").textContent = isRest
-    ? (data.nextWorkout ? `Amanhã (${data.nextWorkout.dateBR}): ${data.nextWorkout.name}${shoeText}.` : "Descanso programado de corrida.")
-    : `${w.distance || "-"} (${w.duration || "-"})${w.warmup ? ` • ${w.warmup}` : ""}${shoeText}.`;
+  document.getElementById("workoutAction").innerHTML = isRest
+    ? (data.nextWorkout
+        ? `Amanhã (${esc(data.nextWorkout.dateBR)}): ${esc(data.nextWorkout.name)}${esc(shoeText)}.${nextZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(nextZoneTip)}</div>` : ""}`
+        : "Descanso programado de corrida.")
+    : `${esc(w.distance || "-")} (${esc(w.duration || "-")})${w.warmup ? ` • ${esc(w.warmup)}` : ""}${esc(shoeText)}.${todayZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(todayZoneTip)}</div>` : ""}`;
 
   const alerts = data.volumeStats?.progressionAlerts || [];
   const wWarnEl = document.getElementById("workoutWarn");
-  if (alerts.length > 0) {
-    wWarnEl.style.display = "block";
-    wWarnEl.textContent = `Atenção: ${alerts[0].message}`;
-  } else {
-    wWarnEl.style.display = "none";
-  }
+  wWarnEl.style.display = "none";
 
   document.getElementById("workoutTechDetails").innerHTML = `
     <strong>Treino de hoje:</strong> ${esc(w.description || "-")}<br>
-    <strong>Semana atual:</strong> ${activeW ? `${activeW.rawKm.toFixed(1)} / ${activeW.plannedKm.toFixed(1)} km (${activeW.count}/${activeW.plannedCount} treinos)` : "-"}<br>
-    <strong>Próxima semana (plan.):</strong> ${plannedNextW ? `${plannedNextW.plannedKm.toFixed(1)} km (${plannedNextW.plannedCount} treinos • Longão ${plannedNextW.plannedLongRunKm.toFixed(1)} km)` : "-"}<br>
+    <strong>Semana atual do mês:</strong> ${activeW ? `${fmtDec(activeW.rawKm)} / ${fmtDec(activeW.plannedKm)} km (${activeW.count}/${activeW.plannedCount} treinos)` : "-"}<br>
+    <strong>Próxima semana (plan.):</strong> ${plannedNextW ? `${fmtDec(plannedNextW.plannedKm)} km (${plannedNextW.plannedCount} treinos • Longão ${fmtDec(plannedNextW.plannedLongRunKm)} km)` : "-"}<br>
     <strong>Fase (${esc(phase?.label || "-")}):</strong> ${esc(phase?.focus || "-")}
   `;
 
@@ -191,17 +244,11 @@ function renderChartsPanel(data) {
   const charts = data.charts || {};
   const pmcSeries = appState.pmcMode === "raw" ? (charts.pmcRaw90d || []) : (charts.pmc90d || []);
   const pmcLatest = pmcSeries[pmcSeries.length - 1] || {};
-  const sem = appState.latestReadiness?.semaphore || "green";
-
-  let pmcPlain = "";
+  const r = appState.latestReadiness;
   const intro = "Linha verde: condicionamento de base. Linha laranja: cansaço recente. Saldo: diferença entre os dois.";
-  if (sem === "red") {
-    pmcPlain = `${intro} Hoje o veredito é segura o treino: priorize descanso e hidratação.`;
-  } else if (sem === "yellow") {
-    pmcPlain = `${intro} Hoje o veredito é atenção: descanso hoje e rodagem leve amanhã se acordar bem.`;
-  } else {
-    pmcPlain = `${intro} Hoje o veredito é você está bem: carga equilibrada para treinar normalmente.`;
-  }
+  const pmcPlain = r
+    ? `${intro} Veredito de hoje: ${r.verdictSimple}. ${r.shortAction || r.actionRecommendation}`
+    : `${intro} Acompanhe a evolução da carga ao longo das semanas.`;
 
   const pmcHtml = buildLineChartHTML({
     id: "pmcChart",
@@ -477,9 +524,10 @@ function renderRunningSection(data) {
         </div>
       `;
     }
+    const secLabel = item.secondary?.type === "Esteira" ? "⚡ Esteira" : `📍 ${esc(item.secondary?.type || "Rua (GPS)")}`;
     const split = item.secondary?.hasData
-      ? `<div class="pr-split-header"><span class="pr-split-title">⚡ Esteira</span><span class="pr-split-time">${esc(item.secondary.time)}</span></div><div style="color:var(--primary);font-size:11px;">Ritmo: ${esc(item.secondary.pace)}</div><div style="color:var(--muted);font-size:10px;">${esc(item.secondary.date)} • ${esc(item.secondary.source || "Strava")}</div>`
-      : `<div class="pr-split-header"><span class="pr-split-title">⚡ Esteira</span></div><div style="font-size:11px;color:var(--muted);font-style:italic;">Sem registro</div>${item.secondary?.source ? `<div style="font-size:9.5px;color:var(--muted);margin-top:2px;">${esc(item.secondary.source)}</div>` : ""}`;
+      ? `<div class="pr-split-header"><span class="pr-split-title">${secLabel}</span><span class="pr-split-time">${esc(item.secondary.time)}</span></div><div style="color:var(--primary);font-size:11px;">Ritmo: ${esc(item.secondary.pace)}</div><div style="color:var(--muted);font-size:10px;">${esc(item.secondary.date)} • ${esc(item.secondary.source || "Strava")}</div>`
+      : `<div class="pr-split-header"><span class="pr-split-title">${secLabel}</span></div><div style="font-size:11px;color:var(--muted);font-style:italic;">Sem registro</div>${item.secondary?.source ? `<div style="font-size:9.5px;color:var(--muted);margin-top:2px;">${esc(item.secondary.source)}</div>` : ""}`;
     return `
       <div class="pr-card">
         <div>
@@ -575,18 +623,19 @@ function renderRunningSection(data) {
     document.getElementById(`${prefix}MonthName`).textContent = mData.month;
     document.getElementById(`${prefix}MonthTotal`).textContent = mData.rawTotalKm > 0
       ? mData.totalKm
-      : (mData.totalPlannedKm > 0 ? `${mData.totalPlannedKm.toFixed(1)} km (plan.)` : "Sem planilha");
+      : (mData.totalPlannedKm > 0 ? `${fmtDec(mData.totalPlannedKm)} km (plan.)` : "Sem planilha");
     if (isEmptyFuture) {
       document.getElementById(`${prefix}MonthWeeks`).innerHTML = `<div style="font-size:12px; color:var(--muted); padding:6px 0;">Planilha ainda não cadastrada.</div>`;
       return;
     }
     document.getElementById(`${prefix}MonthWeeks`).innerHTML = mData.weeks.map((w) => {
-      const val = w.status === "planned" ? w.plannedKm : w.rawKm;
+      const isPlannedBar = w.status === "planned" || (w.status === "in_progress" && w.rawKm === 0 && w.plannedKm > 0);
+      const val = isPlannedBar ? w.plannedKm : w.rawKm;
       const pct = Math.min(100, Math.round((val / sharedWeekScaleMax) * 100));
       return `
         <div class="week-row">
           <div class="week-name">${esc(w.label)}</div>
-          <div class="week-bar-container"><div class="week-bar-fill${w.status === "planned" ? " is-planned" : ""}" style="width:${pct}%;"></div></div>
+          <div class="week-bar-container"><div class="week-bar-fill${isPlannedBar ? " is-planned" : ""}" style="width:${pct}%;"></div></div>
           <div class="week-val">${esc(w.km)}</div>
         </div>
       `;
@@ -607,7 +656,7 @@ function renderRunningSection(data) {
         <div class="history-bar-wrap"><div class="history-bar-fill${isPeak ? " is-peak" : ""}" style="height:${pct}%;"></div></div>
         <div style="font-size:11px;font-weight:700;color:var(--muted);">${esc(h.month)}</div>
         <div style="font-size:14px;font-weight:800;color:var(--primary);">${esc(h.km)}</div>
-        <div style="font-size:10px;color:var(--muted);">${h.count} treinos${h.isPartial && h.plannedRemainingKm > 0 ? ` (+${h.plannedRemainingKm} km plan.)` : ""}</div>
+        <div style="font-size:10px;color:var(--muted);">${h.count} treinos${h.isPartial && h.plannedRemainingKm > 0 ? ` (+${fmtDec(h.plannedRemainingKm)} km plan.)` : ""}</div>
       </div>
     `;
   }).join("");
@@ -618,6 +667,41 @@ function renderRunningSection(data) {
     <thead><tr><th>Zona</th><th>Ritmo</th><th>FC</th><th>Objetivo</th></tr></thead>
     <tbody>${zones.map((z) => `<tr><td><strong>${esc(z.zone)} • ${esc(z.name)}</strong></td><td>${esc(z.paceRange)}</td><td>${esc(z.hrRange)}</td><td>${esc(z.purpose)}</td></tr>`).join("")}</tbody>
   `;
+
+  // Planilha de Treinos (somente eventos reais do Intervals.icu)
+  const planWeeks = data.trainingPlanWeeks || [];
+  const planEl = document.getElementById("trainingPlanContent");
+  if (planEl) {
+    planEl.innerHTML = planWeeks.length === 0
+      ? `<div class="empty-state"><strong>Sem treinos planejados</strong>Nenhum treino futuro encontrado no calendário do Intervals.icu.</div>`
+      : planWeeks.map((wk) => `
+          <div class="info-box" style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <h4 style="margin:0;">${esc(wk.label)}${wk.isCurrent ? ` <span class="badge-week badge-current" style="margin-left:6px;">Atual</span>` : ""}</h4>
+              <span class="tag-chip">${wk.workouts.length > 0 ? `${fmtDec(wk.totalKm)} km • ${wk.workouts.length} treinos` : "Sem planilha"}</span>
+            </div>
+            ${wk.workouts.length === 0
+              ? `<div style="font-size:12px;color:var(--muted);padding:4px 0;">Sem treinos planejados no Intervals.icu para esta semana.</div>`
+              : `<div class="table-wrap"><table class="data-table">
+                  <thead><tr><th>Dia</th><th>Treino</th><th>Distância</th><th>Ritmo-alvo &amp; Zona</th></tr></thead>
+                  <tbody>
+                    ${wk.workouts.map((wo) => {
+                      const zTip = getWorkoutPaceZoneAdvice(wo.name, zones, "green") || "-";
+                      return `
+                        <tr>
+                          <td><strong>${esc(wo.dayShort)}</strong> • ${esc(wo.dateBR)}</td>
+                          <td><strong>${esc(wo.name)}</strong>${wo.description ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(wo.description)}</div>` : ""}</td>
+                          <td style="white-space:nowrap;">${wo.distKm > 0 ? `${fmtDec(wo.distKm)} km` : "-"}</td>
+                          <td style="font-size:11.5px;color:var(--primary);">${esc(zTip)}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table></div>`
+            }
+          </div>
+        `).join("");
+  }
 }
 
 // --- RENDER: TÊNIS & VIDA ÚTIL (P1.4) ---
@@ -628,25 +712,28 @@ function renderShoesSection(data) {
     ? `<strong>${esc(rot.highlight.label)}:</strong> 👟 ${esc(rot.highlight.shoe)} para <strong>${esc(rot.highlight.workoutName)}</strong> (${esc(rot.highlight.reason)})`
     : "Sem treinos de corrida na janela.";
 
-  document.getElementById("shoeScheduleGrid").innerHTML = (rot.schedule || []).map((it) => `
+  const zones = data.athleteConfig?.trainingZones || [];
+  document.getElementById("shoeScheduleGrid").innerHTML = (rot.schedule || []).map((it) => {
+    const zTip = getWorkoutPaceZoneAdvice(it.workoutName, zones, "green");
+    return `
     <div class="shoe-item${it.isToday ? " is-today" : ""}">
       <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-weight:700;">
         <span>${esc(it.dayShort)} • ${esc(it.dateBR)}</span>
-        <span>${it.isToday ? "HOJE" : `${it.distKm} km`}</span>
+        <span>${it.isToday ? "HOJE" : `${fmtDec(it.distKm)} km`}</span>
       </div>
       <div style="font-size:11px;color:#cbd5e1;margin:3px 0;">${esc(it.workoutName)}</div>
       <div style="font-size:13px;font-weight:800;color:#fff;">👟 ${esc(it.shoe)}</div>
       <div style="font-size:10px;color:var(--primary);">${esc(it.reason)}</div>
+      ${zTip ? `<div style="font-size:10px;color:var(--accent);margin-top:3px;">🎯 ${esc(zTip)}</div>` : ""}
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   const overridesMap = readLS(KEYS.shoeOverrides, {});
-  const missingInitialOverrides = readLS(KEYS.shoeMissingInit, {});
   const computedShoes = computeShoeAccumulatedKm({
     shoes: data.shoeCatalogWithWear || [],
     runs: data.allTrackedRuns || data.recentActivities || [],
     overridesMap,
-    missingInitialOverrides,
     snapshotDateISO: data.shoeSnapshotDateISO || "2026-12-13"
   });
 
@@ -656,9 +743,6 @@ function renderShoesSection(data) {
     const alertBadge = s.status === "danger"
       ? `<span class="tag-chip warn" style="margin-top:4px;">Limite atingido (${s.maxKm} km)</span>`
       : (s.status === "warn" ? `<span class="tag-chip warn" style="margin-top:4px;">Perto da troca (alerta ${s.warnKm} km)</span>` : "");
-    const missingBadge = s.needsInitialInput
-      ? `<div style="font-size:10px;color:var(--warning);margin-top:4px;">Ausente no print Strava (0,0 km). <button type="button" class="btn-secondary set-missing-init-btn" data-shoe="${esc(s.name)}" style="padding:2px 6px;font-size:10px;margin-left:4px;">Informar</button></div>`
-      : "";
     return `
       <div class="shoe-item">
         <div style="font-size:13px;font-weight:800;color:#fff;">${esc(s.name)}</div>
@@ -668,42 +752,9 @@ function renderShoesSection(data) {
           ${kmStr} / ${s.maxKm} km (${s.pct}% • alerta ${s.warnKm} km)
         </div>
         ${alertBadge}
-        ${missingBadge}
       </div>
     `;
   }).join("");
-
-  document.querySelectorAll(".set-missing-init-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const sName = btn.getAttribute("data-shoe");
-      const curInit = missingInitialOverrides[sName] ?? 0;
-      openConfirmEditModal({
-        title: `👟 Km Inicial — ${sName}`,
-        fieldsHtml: `
-          <div class="form-field">
-            <label>Quilometragem inicial no Strava (km)</label>
-            <input type="number" step="0.1" min="0" id="modalShoeInitKm" value="${esc(curInit)}" placeholder="ex: 42.5">
-          </div>
-        `,
-        getConfirmData: () => {
-          const raw = document.getElementById("modalShoeInitKm").value.replace(",", ".");
-          const num = parseFloat(raw);
-          if (!Number.isFinite(num) || num < 0) return { invalid: "Informe um valor válido em km (>= 0)." };
-          return {
-            changed: true,
-            summaryText: `Confirmar quilometragem inicial de <strong>${esc(sName)}</strong> como <strong>${num.toFixed(1).replace(".", ",")} km</strong>?`,
-            value: num
-          };
-        },
-        onConfirm: (num) => {
-          const nextInit = readLS(KEYS.shoeMissingInit, {});
-          nextInit[sName] = num;
-          writeLS(KEYS.shoeMissingInit, nextInit);
-          renderShoesSection(data);
-        }
-      });
-    });
-  });
 }
 
 // --- RENDER: MUSCULAÇÃO A/B/C (SOMENTE FICHA DO QUE FAZER EM CADA DIA) ---
@@ -748,26 +799,39 @@ function renderGymSection(data) {
 // --- RENDER: CHECK-IN DIÁRIO, SUPLEMENTAÇÃO FIXA & ESTRATÉGIA GLOBAL ---
 function renderHealthSection(data) {
   const checkins = readLS(KEYS.checkins, []);
+  const morningCheckins = checkins.filter((c) =>
+    c.sleepHours != null || c.fatigue != null || c.soreness != null || c.patellarPain != null || c.tibialPain != null || c.illness != null
+  );
   const supps = data.athleteConfig?.supplements || [];
   const p = data.athleteConfig?.profile || {};
 
   document.getElementById("checkinSummaryBox").innerHTML = `
     <div class="info-box">
       <h4>📋 Histórico Recente do Check-in Rápido</h4>
-      ${checkins.length === 0 ? `<div class="empty-state"><strong>Sem check-ins ainda</strong>Use o botão "📋 Check-in 15s" no topo para registrar sono, fadiga (1–5), dor muscular, patela, tíbia, sintomas, cafeína e álcool.</div>` : `
+      ${morningCheckins.length === 0 ? `<div class="empty-state"><strong>Sem check-ins ainda</strong>Use o botão "📋 Check-in 15s" no topo para registrar sono, fadiga (1–5), dor muscular, patela, tíbia, sintomas, cafeína e álcool.</div>` : `
         <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Data</th><th>Sono</th><th>Fadiga / Musc.</th><th>Patela / Tíbia</th><th>Sintomas</th><th>Cafeína / Álcool</th></tr></thead>
+          <thead><tr><th>Data</th><th>Sono</th><th>Fadiga / Musc.</th><th>Patela / Tíbia</th><th>Sintomas</th><th>Cafeína / Álcool (ontem)</th></tr></thead>
           <tbody>
-            ${checkins.slice(-7).reverse().map((c) => `
+            ${morningCheckins.slice(-7).reverse().map((c) => {
+              const yest = checkins.find((x) => x.dateISO === addDaysISO(c.dateISO, -1));
+              const caf = yest?.caffeineMg != null ? yest.caffeineMg : c.caffeineMg;
+              const yestHasAlc = Boolean(yest && (yest.alcoholCategory != null || yest.alcoholDoses != null));
+              const curHasAlc = Boolean(c.alcoholCategory != null || c.alcoholDoses != null);
+              const alcText = yestHasAlc
+                ? formatAlcoholLabel(normalizeAlcoholCategory(yest.alcoholCategory, yest.alcoholDoses))
+                : curHasAlc
+                  ? formatAlcoholLabel(normalizeAlcoholCategory(c.alcoholCategory, c.alcoholDoses))
+                  : "-";
+              return `
               <tr>
                 <td>${formatDM(c.dateISO)}</td>
                 <td>${c.sleepHours ?? "-"}h</td>
                 <td>${c.fatigue ?? "-"}/5 • ${c.soreness ?? "-"}/5</td>
                 <td>${c.patellarPain ?? 0}/10 • ${c.tibialPain ?? 0}/10</td>
                 <td>${c.illness ? "Sim" : "Não"}</td>
-                <td>${c.caffeineMg ?? "-"} mg / ${c.alcoholDoses ?? 0} doses</td>
-              </tr>
-            `).join("")}
+                <td>${caf != null ? `${caf} mg` : "-"} / ${esc(alcText)}</td>
+              </tr>`;
+            }).join("")}
           </tbody>
         </table></div>
       `}
@@ -841,13 +905,6 @@ function applyDashboardData(data, { fromCache = false } = {}) {
   document.getElementById("headerSubtitle").textContent = `${data.athlete?.name || "Victor Rafael"} • ${data.date || "Horário de Brasília"}`;
   document.getElementById("metaConfigHoje").textContent = `Parâmetros atualizados em ${data.athleteConfig?.updatedLabel || "-"}`;
   document.getElementById("metaRunning").textContent = `Zonas e metas atualizadas em ${data.athleteConfig?.updatedLabel || "-"}`;
-
-  const eps = data.syncMeta?.endpoints || {};
-  const epNames = { wellness: "Saúde", activities: "Atividades", events: "Agenda", gear: "Tênis" };
-  document.getElementById("apiSyncInfo").textContent = `Última sincronização Intervals.icu: ${data.syncMeta?.syncedAtBRT || "-"}`;
-  document.getElementById("apiEndpointsList").innerHTML = Object.entries(eps).map(([k, v]) =>
-    `<span class="ep-chip${v.ok ? "" : " err"}">${esc(epNames[k] || k)}: ${v.ok ? "OK" : esc(v.error || "Erro")}</span>`
-  ).join("");
 
   renderExecutiveTop(data);
   renderChartsPanel(data);
@@ -949,63 +1006,164 @@ function openConfirmEditModal({ title, fieldsHtml, getConfirmData, onConfirm }) 
   modal.classList.add("open");
 }
 
+function getProtocolCaffeineForDate(dateISO) {
+  const presets = appState.data?.dailyProtocol?.presets || {};
+  const dow = new Date(`${dateISO}T12:00:00Z`).getUTCDay();
+  const preset = dow === 0 ? presets.sunday
+    : dow === 3 ? presets.wednesday
+    : dow === 5 ? presets.friday
+    : dow === 6 ? presets.saturday
+    : presets.double;
+  const cafStr = preset?.dailyTotals?.caffeine || "";
+  const m = String(cafStr).match(/~?(\d+)\s*mg/i);
+  return m ? Number(m[1]) : 240;
+}
+
 function openCheckinModal() {
   const todayISO = appState.data?.todayISO || getNowBRT().todayISO;
-  const checkins = readLS(KEYS.checkins, []);
-  const existing = checkins.find((c) => c.dateISO === todayISO) || {};
-  document.getElementById("checkinModalBody").innerHTML = `
-    <div class="form-grid">
-      <div class="form-field"><label>Data</label><input type="date" id="chkDate" value="${esc(todayISO)}"></div>
-      <div class="form-field"><label>Sono (horas)</label><input type="number" step="0.5" id="chkSleep" value="${existing.sleepHours ?? ""}" placeholder="7.5"></div>
-      <div class="form-field"><label>Fadiga (1–5)</label><input type="number" min="1" max="5" id="chkFatigue" value="${existing.fatigue ?? 2}"></div>
-      <div class="form-field"><label>Dor Muscular (1–5)</label><input type="number" min="1" max="5" id="chkSore" value="${existing.soreness ?? 2}"></div>
-      <div class="form-field"><label>Dor na Patela (0–10)</label><input type="number" min="0" max="10" id="chkKnee" value="${existing.patellarPain ?? 0}"></div>
-      <div class="form-field"><label>Dor na Tíbia (0–10)</label><input type="number" min="0" max="10" id="chkShin" value="${existing.tibialPain ?? 0}"></div>
-      <div class="form-field"><label>Sintomas</label><select id="chkIll"><option value="0" ${!existing.illness ? "selected" : ""}>Não</option><option value="1" ${existing.illness ? "selected" : ""}>Sim (gripe/febre/mal-estar)</option></select></div>
-      <div class="form-field"><label>Cafeína (mg)</label><input type="number" min="0" step="10" id="chkCaf" value="${existing.caffeineMg ?? ""}" placeholder="ex: 240"></div>
-      <div class="form-field"><label>Álcool (doses)</label><input type="number" min="0" step="1" id="chkAlc" value="${existing.alcoholDoses ?? 0}" placeholder="0"></div>
-    </div>
-    <button type="button" class="btn-primary" id="saveCheckinBtn" style="width:100%;">Salvar Check-in e Atualizar Prontidão</button>
-  `;
-  document.getElementById("checkinModal").classList.add("open");
-  document.getElementById("saveCheckinBtn").onclick = () => {
-    const d = document.getElementById("chkDate").value || todayISO;
-    const entry = {
-      dateISO: d,
-      sleepHours: Number(document.getElementById("chkSleep").value) || null,
-      fatigue: Number(document.getElementById("chkFatigue").value) || 2,
-      soreness: Number(document.getElementById("chkSore").value) || 2,
-      patellarPain: Number(document.getElementById("chkKnee").value) || 0,
-      tibialPain: Number(document.getElementById("chkShin").value) || 0,
-      illness: document.getElementById("chkIll").value === "1",
-      caffeineMg: document.getElementById("chkCaf").value !== "" ? Number(document.getElementById("chkCaf").value) : null,
-      alcoholDoses: Number(document.getElementById("chkAlc").value) || 0
+
+  function renderCheckinForm(selectedISO) {
+    const checkins = readLS(KEYS.checkins, []);
+    const existing = checkins.find((c) => c.dateISO === selectedISO) || null;
+    const yestISO = addDaysISO(selectedISO, -1);
+    const existingYest = checkins.find((c) => c.dateISO === yestISO) || null;
+    const yestCaf = existingYest && existingYest.caffeineMg != null
+      ? existingYest.caffeineMg
+      : getProtocolCaffeineForDate(yestISO);
+    let selectedAlc = existingYest
+      ? normalizeAlcoholCategory(existingYest.alcoholCategory, existingYest.alcoholDoses)
+      : "none";
+
+    const alcOptions = [
+      { key: "none", label: "Não bebi" },
+      { key: "light", label: "Leve (1-2 doses)" },
+      { key: "moderate", label: "Moderado (3-4 doses)" },
+      { key: "heavy", label: "Alto (5+ doses)" }
+    ];
+
+    document.getElementById("checkinModalBody").innerHTML = `
+      <p style="margin:0 0 12px;font-size:0.84rem;color:var(--text-muted);">Preencha ao acordar: sono da noite passada, sensações de agora, cafeína e álcool de ontem.</p>
+      <div class="form-grid">
+        <div class="form-field"><label>Data</label><input type="date" id="chkDate" value="${esc(selectedISO)}"></div>
+        <div class="form-field"><label>Sono (noite passada, horas)</label><input type="number" step="0.5" id="chkSleep" value="${existing?.sleepHours ?? ""}" placeholder="7.5"></div>
+        <div class="form-field"><label>Fadiga agora (1–5)</label><input type="number" min="1" max="5" id="chkFatigue" value="${existing?.fatigue ?? 2}"></div>
+        <div class="form-field"><label>Dor Muscular agora (1–5)</label><input type="number" min="1" max="5" id="chkSore" value="${existing?.soreness ?? 2}"></div>
+        <div class="form-field"><label>Dor na Patela agora (0–10)</label><input type="number" min="0" max="10" id="chkKnee" value="${existing?.patellarPain ?? 0}"></div>
+        <div class="form-field"><label>Dor na Tíbia agora (0–10)</label><input type="number" min="0" max="10" id="chkShin" value="${existing?.tibialPain ?? 0}"></div>
+        <div class="form-field"><label>Sintomas agora</label><select id="chkIll"><option value="0" ${!existing?.illness ? "selected" : ""}>Não</option><option value="1" ${existing?.illness ? "selected" : ""}>Sim (gripe/febre/mal-estar)</option></select></div>
+        <div class="form-field"><label>Cafeína ontem (mg)</label><input type="number" min="0" step="10" id="chkCaf" value="${esc(yestCaf)}" placeholder="ex: 240"></div>
+        <div class="form-field" style="grid-column:1 / -1;">
+          <label>Álcool ontem (ref. ${esc(formatDM(yestISO))})</label>
+          <div class="alc-pill-group" id="chkAlcGroup">
+            ${alcOptions.map((o) => `<button type="button" class="alc-pill-btn${selectedAlc === o.key ? " active" : ""}" data-alc="${o.key}">${o.label}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="saveCheckinBtn" style="width:100%;">Salvar Check-in e Atualizar Prontidão</button>
+    `;
+
+    document.getElementById("chkDate").onchange = (e) => {
+      const nextDate = e.target.value || todayISO;
+      renderCheckinForm(nextDate);
     };
-    const arr = readLS(KEYS.checkins, []).filter((c) => c.dateISO !== d);
-    arr.push(entry);
-    writeLS(KEYS.checkins, arr);
-    document.getElementById("checkinModal").classList.remove("open");
-    if (appState.data) {
-      renderExecutiveTop(appState.data);
-      renderChartsPanel(appState.data);
-      renderHealthSection(appState.data);
-    }
-  };
+
+    document.querySelectorAll("#chkAlcGroup .alc-pill-btn").forEach((btn) => {
+      btn.onclick = () => {
+        selectedAlc = btn.getAttribute("data-alc") || "none";
+        document.querySelectorAll("#chkAlcGroup .alc-pill-btn").forEach((x) => x.classList.toggle("active", x === btn));
+      };
+    });
+
+    document.getElementById("saveCheckinBtn").onclick = () => {
+      const d = document.getElementById("chkDate").value || todayISO;
+      const yest = addDaysISO(d, -1);
+      const arr = readLS(KEYS.checkins, []);
+
+      const prevToday = arr.find((c) => c.dateISO === d) || {};
+      const nextToday = {
+        ...prevToday,
+        dateISO: d,
+        sleepHours: Number(document.getElementById("chkSleep").value) || null,
+        fatigue: Number(document.getElementById("chkFatigue").value) || 2,
+        soreness: Number(document.getElementById("chkSore").value) || 2,
+        patellarPain: Number(document.getElementById("chkKnee").value) || 0,
+        tibialPain: Number(document.getElementById("chkShin").value) || 0,
+        illness: document.getElementById("chkIll").value === "1"
+      };
+
+      const prevYest = arr.find((c) => c.dateISO === yest) || {};
+      const nextYest = {
+        ...prevYest,
+        dateISO: yest,
+        caffeineMg: document.getElementById("chkCaf").value !== "" ? Number(document.getElementById("chkCaf").value) : null,
+        alcoholCategory: selectedAlc
+      };
+      delete nextYest.alcoholDoses;
+
+      const updated = arr
+        .filter((c) => c.dateISO !== d && c.dateISO !== yest)
+        .concat([nextYest, nextToday])
+        .sort((a, b) => String(a.dateISO).localeCompare(String(b.dateISO)));
+
+      writeLS(KEYS.checkins, updated);
+      document.getElementById("checkinModal").classList.remove("open");
+      if (appState.data) {
+        renderExecutiveTop(appState.data);
+        renderChartsPanel(appState.data);
+        renderHealthSection(appState.data);
+      }
+    };
+  }
+
+  renderCheckinForm(todayISO);
+  document.getElementById("checkinModal").classList.add("open");
 }
 
 // --- INICIALIZAÇÃO ---
 window.addEventListener("DOMContentLoaded", () => {
-  // Modo Privado
-  const isPriv = readLS(KEYS.privacy, false);
-  if (isPriv) document.body.classList.add("privacy-active");
-  const privBtn = document.getElementById("privacyToggleBtn");
-  privBtn.classList.toggle("active", Boolean(isPriv));
-  privBtn.addEventListener("click", () => {
-    const next = !document.body.classList.contains("privacy-active");
-    document.body.classList.toggle("privacy-active", next);
-    privBtn.classList.toggle("active", next);
-    writeLS(KEYS.privacy, next);
-  });
+  let currentSection = "secHoje";
+  let currentRunTab = "challenges";
+
+  function setRunTab(t) {
+    currentRunTab = t || "challenges";
+    document.querySelectorAll("#runningTabs .tab-pill").forEach((x) => {
+      x.classList.toggle("active", x.getAttribute("data-runtab") === currentRunTab);
+    });
+    document.getElementById("runTabChallenges").style.display = currentRunTab === "challenges" ? "block" : "none";
+    document.getElementById("runTabOverview").style.display = currentRunTab === "overview" ? "block" : "none";
+    document.getElementById("runTabActivities").style.display = currentRunTab === "activities" ? "block" : "none";
+    document.getElementById("runTabVolume").style.display = currentRunTab === "volume" ? "block" : "none";
+    const planTabEl = document.getElementById("runTabPlan");
+    if (planTabEl) planTabEl.style.display = currentRunTab === "plan" ? "block" : "none";
+    document.querySelectorAll(".nav-subitem").forEach((x) => {
+      x.classList.toggle("active", currentSection === "secCorrida" && x.getAttribute("data-runtab") === currentRunTab);
+    });
+  }
+
+  function navigateTo(sectionId, runTabKey = null) {
+    currentSection = sectionId || "secHoje";
+    document.querySelectorAll(".app-section").forEach((sec) => {
+      sec.classList.toggle("is-active-section", sec.id === currentSection);
+    });
+    document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-section") === currentSection);
+    });
+    const corridaGroup = document.getElementById("navCorridaGroup");
+    const corridaBtn = document.getElementById("navCorridaBtn");
+    if (currentSection === "secCorrida") {
+      corridaGroup?.classList.add("is-open");
+      corridaBtn?.setAttribute("aria-expanded", "true");
+      setRunTab(runTabKey || currentRunTab);
+    } else {
+      document.querySelectorAll(".nav-subitem").forEach((x) => x.classList.remove("active"));
+    }
+    const volBanner = document.getElementById("volumeAlertsBanner");
+    if (volBanner && !volBanner.closest(".app-section")) {
+      volBanner.style.display = (currentSection === "secHoje" && volBanner.innerHTML.trim()) ? "flex" : "none";
+    }
+    document.body.classList.remove("sidebar-open");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   // Tabs PMC
   document.querySelectorAll("#pmcModeTabs .tab-pill").forEach((b) => {
@@ -1028,16 +1186,34 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Tabs Corrida
+  // Tabs Corrida (pílulas internas)
   document.querySelectorAll("#runningTabs .tab-pill").forEach((b) => {
-    b.addEventListener("click", () => {
-      const t = b.getAttribute("data-runtab");
-      document.querySelectorAll("#runningTabs .tab-pill").forEach((x) => x.classList.toggle("active", x === b));
-      document.getElementById("runTabChallenges").style.display = t === "challenges" ? "block" : "none";
-      document.getElementById("runTabOverview").style.display = t === "overview" ? "block" : "none";
-      document.getElementById("runTabActivities").style.display = t === "activities" ? "block" : "none";
-      document.getElementById("runTabVolume").style.display = t === "volume" ? "block" : "none";
-    });
+    b.addEventListener("click", () => setRunTab(b.getAttribute("data-runtab")));
+  });
+
+  // Navegação Sidebar Desktop & Mobile (Corrida apenas abre/fecha o submenu)
+  document.getElementById("navCorridaBtn")?.addEventListener("click", () => {
+    const grp = document.getElementById("navCorridaGroup");
+    const btn = document.getElementById("navCorridaBtn");
+    const nextOpen = !grp?.classList.contains("is-open");
+    grp?.classList.toggle("is-open", nextOpen);
+    btn?.setAttribute("aria-expanded", String(nextOpen));
+  });
+
+  document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
+    if (btn.id === "navCorridaBtn") return;
+    btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-section")));
+  });
+
+  document.querySelectorAll(".nav-subitem[data-section][data-runtab]").forEach((btn) => {
+    btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-section"), btn.getAttribute("data-runtab")));
+  });
+
+  document.getElementById("mobileMenuBtn")?.addEventListener("click", () => {
+    document.body.classList.toggle("sidebar-open");
+  });
+  document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
+    document.body.classList.remove("sidebar-open");
   });
 
   // Modais e botões de topo
@@ -1049,10 +1225,11 @@ window.addEventListener("DOMContentLoaded", () => {
     if (e.target.id === "actionModal") e.target.classList.remove("open");
   });
   document.getElementById("scrollGymBtn").addEventListener("click", () => {
-    const sec = document.getElementById("secMusculacao");
-    sec?.classList.remove("is-collapsed");
-    sec?.scrollIntoView({ behavior: "smooth" });
+    appState.gymSeries = getDefaultGymSeries();
+    if (appState.data) renderGymSection(appState.data);
+    navigateTo("secMusculacao");
   });
+  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "activities"));
   document.getElementById("refreshBtn").addEventListener("click", () => loadDashboardData({ force: true }));
   document.getElementById("submitPinBtn").addEventListener("click", () => {
     writeLS(KEYS.pin, document.getElementById("pinInput").value);
@@ -1063,28 +1240,10 @@ window.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") {
       document.getElementById("checkinModal").classList.remove("open");
       document.getElementById("actionModal")?.classList.remove("open");
+      document.body.classList.remove("sidebar-open");
     }
   });
 
-  // Seções minimizáveis (exceto Hoje): abre/fecha ao clicar no título e abre automático pelo menu
-  document.querySelectorAll('[data-collapsible="1"] .section-collapse-toggle').forEach((hdr) => {
-    hdr.addEventListener("click", (e) => {
-      if (e.target.closest("button, a, select, input")) return;
-      hdr.closest('[data-collapsible="1"]')?.classList.toggle("is-collapsed");
-    });
-  });
-
-  // Quick-nav destaque + abrir seção automaticamente ao clicar no menu
-  const navPills = Array.from(document.querySelectorAll(".quick-nav-pill"));
-  navPills.forEach((p) => p.addEventListener("click", () => {
-    navPills.forEach((x) => x.classList.remove("active"));
-    p.classList.add("active");
-    const targetId = (p.getAttribute("href") || "").replace("#", "");
-    const targetEl = targetId ? document.getElementById(targetId) : null;
-    if (targetEl?.hasAttribute("data-collapsible")) {
-      targetEl.classList.remove("is-collapsed");
-    }
-  }));
-
+  navigateTo("secHoje");
   loadDashboardData();
 });

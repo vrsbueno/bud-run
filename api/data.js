@@ -202,7 +202,7 @@ export default async function handler(req, res) {
         name: ev.name || "Treino Agendado",
         description: ev.description ? ev.description.replace(/\n+/g, " • ") : "Consulte os detalhes do treino.",
         warmup: warmupText,
-        distance: ev.distance ? `${(ev.distance / 1000).toFixed(1)} km` : "-",
+        distance: ev.distance ? `${(ev.distance / 1000).toFixed(1).replace(".", ",")} km` : "-",
         distanceKm: ev.distance ? +(ev.distance / 1000).toFixed(1) : 0,
         duration: ev.moving_time ? `${Math.round(ev.moving_time / 60)} min` : "-"
       };
@@ -370,6 +370,40 @@ export default async function handler(req, res) {
       return item;
     });
 
+    // Planilha de Treinos: SOMENTE eventos reais do Intervals.icu (liveEvents), semana a semana Seg-Dom
+    const dayShortNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const liveWorkouts = liveEvents
+      .filter((e) => (e.category === "WORKOUT" || /Run/i.test(e.type || "")) && e.start_date_local)
+      .map((e) => {
+        const dateISO = String(e.start_date_local).split("T")[0];
+        const dowIdx = new Date(`${dateISO}T12:00:00Z`).getUTCDay();
+        return {
+          dateISO,
+          dateBR: formatDM(dateISO),
+          dayShort: dayShortNames[dowIdx] || "",
+          name: e.name || "Treino",
+          distKm: e.distance ? +(e.distance / 1000).toFixed(1) : 0,
+          description: e.description ? String(e.description).replace(/\n+/g, " • ") : ""
+        };
+      })
+      .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+
+    const trainingPlanWeeks = [];
+    for (let w = 0; w < 5; w++) {
+      const wStart = addDaysISO(bounds.curMon, w * 7);
+      const wEnd = addDaysISO(wStart, 6);
+      const wRuns = liveWorkouts.filter((x) => x.dateISO >= wStart && x.dateISO <= wEnd);
+      const totalKm = +(wRuns.reduce((s, x) => s + (x.distKm || 0), 0)).toFixed(1);
+      trainingPlanWeeks.push({
+        label: `Semana ${w + 1} (${formatDM(wStart)} a ${formatDM(wEnd)})`,
+        startISO: wStart,
+        endISO: wEnd,
+        isCurrent: w === 0,
+        totalKm,
+        workouts: wRuns
+      });
+    }
+
     return res.status(200).json({
       success: true,
       syncMeta,
@@ -417,6 +451,7 @@ export default async function handler(req, res) {
       periodization,
       raceCountdowns,
       personalRecords,
+      trainingPlanWeeks,
       activitiesSubtitle: `Semana Passada (${formatDM(bounds.lastMon)} a ${formatDM(bounds.lastSun)}) & Semana Atual (${formatDM(bounds.curMon)} a ${formatDM(bounds.curSun)})`,
       recentActivities
     });
