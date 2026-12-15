@@ -16,41 +16,50 @@ function fmtDec(val, digits = 1) {
   return Number.isFinite(num) ? num.toFixed(digits).replace(".", ",") : "-";
 }
 
+function formatZoneSpeedRange(z) {
+  if (!z || !z.minPaceSec || !z.maxPaceSec) return "-";
+  const lowKmh = (60 / (z.maxPaceSec / 60)).toFixed(1).replace(".", ",");
+  const highKmh = (60 / (z.minPaceSec / 60)).toFixed(1).replace(".", ",");
+  return `${lowKmh}–${highKmh} km/h`;
+}
+
 function getWorkoutPaceZoneAdvice(workoutName, zones = [], semaphore = "green") {
   const name = String(workoutName || "");
   if (!name || /descanso/i.test(name)) return null;
   const byZ = Object.fromEntries((zones || []).map((z) => [z.zone, z]));
-  const z1 = byZ.Z1 || { zone: "Z1", paceRange: "6'25\"–7'00\" /km", hrRange: "< 140 bpm" };
-  const z2 = byZ.Z2 || { zone: "Z2", paceRange: "5'50\"–6'25\" /km", hrRange: "140–149 bpm" };
-  const z3 = byZ.Z3 || { zone: "Z3", paceRange: "5'36\"–5'50\" /km", hrRange: "150–162 bpm" };
-  const z4 = byZ.Z4 || { zone: "Z4", paceRange: "5'18\"–5'36\" /km", hrRange: "163–176 bpm" };
-  const z5 = byZ.Z5 || { zone: "Z5", paceRange: "4'40\"–5'17\" /km", hrRange: "177–195 bpm" };
+  const z1 = byZ.Z1 || { zone: "Z1", paceRange: "6'25\"–7'00\" /km", minPaceSec: 385, maxPaceSec: 420, hrRange: "< 140 bpm" };
+  const z2 = byZ.Z2 || { zone: "Z2", paceRange: "5'50\"–6'25\" /km", minPaceSec: 350, maxPaceSec: 384, hrRange: "140–149 bpm" };
+  const z3 = byZ.Z3 || { zone: "Z3", paceRange: "5'36\"–5'50\" /km", minPaceSec: 336, maxPaceSec: 349, hrRange: "150–162 bpm" };
+  const z4 = byZ.Z4 || { zone: "Z4", paceRange: "5'18\"–5'36\" /km", minPaceSec: 318, maxPaceSec: 335, hrRange: "163–176 bpm" };
+  const z5 = byZ.Z5 || { zone: "Z5", paceRange: "4'40\"–5'17\" /km", minPaceSec: 280, maxPaceSec: 317, hrRange: "177–195 bpm" };
+
+  const spd = (z) => formatZoneSpeedRange(z);
 
   if (/28\s*praias|trail/i.test(name)) {
     return `Z2–Z3 (${z2.hrRange} / ${z3.hrRange}) — controle por FC nas subidas`;
   }
   if (/meia|21/i.test(name)) {
-    return `${z3.zone} Ritmo Meia (${z3.paceRange} • ${z3.hrRange})`;
+    return `${z3.zone} Ritmo Meia (${z3.paceRange} • ${spd(z3)} • ${z3.hrRange})`;
   }
   if (/prova/i.test(name) && /10\s*k/i.test(name)) {
-    return `${z4.zone} Meta 10K (${z4.paceRange} • ${z4.hrRange})`;
+    return `${z4.zone} Meta 10K (${z4.paceRange} • ${spd(z4)} • ${z4.hrRange})`;
   }
   if (/tiro|rampa|pir[aâ]mide|fartlek|interval|100m|200m|400m|rec\s*\d/i.test(name)) {
     if (semaphore === "yellow" || semaphore === "red") {
-      return `Segure hoje em ${z1.zone}–${z2.zone} (${z2.paceRange} • ${z2.hrRange})`;
+      return `Segure hoje em ${z1.zone}–${z2.zone} (${z2.paceRange} • ${spd(z2)} • ${z2.hrRange})`;
     }
-    return `Aquec. ${z2.zone} (${z2.paceRange}) • Tiros ${z4.zone}–${z5.zone} (${z5.paceRange} • ${z5.hrRange})`;
+    return `Aquec. ${z2.zone} (${z2.paceRange} • ${spd(z2)}) • Tiros ${z4.zone}–${z5.zone} (${z5.paceRange} • ${spd(z5)} • ${z5.hrRange})`;
   }
   if (/progressivo|ritmo|tempo/i.test(name)) {
-    return `${z2.zone}→${z4.zone} (${z2.paceRange} fechando em ${z4.paceRange})`;
+    return `${z2.zone}→${z4.zone} (${z2.paceRange} [${spd(z2)}] fechando em ${z4.paceRange} [${spd(z4)}])`;
   }
   if (/long[aã]o/i.test(name)) {
-    return `${z2.zone} Aeróbico (${z2.paceRange} • ${z2.hrRange})`;
+    return `${z2.zone} Aeróbico (${z2.paceRange} • ${spd(z2)} • ${z2.hrRange})`;
   }
   if (/regenerat|6k\s*leve|solto/i.test(name)) {
-    return `${z1.zone} Regenerativo (${z1.paceRange} • ${z1.hrRange})`;
+    return `${z1.zone} Regenerativo (${z1.paceRange} • ${spd(z1)} • ${z1.hrRange})`;
   }
-  return `${z1.zone}–${z2.zone} (${z2.paceRange} • ${z2.hrRange})`;
+  return `${z1.zone}–${z2.zone} (${z2.paceRange} • ${spd(z2)} • ${z2.hrRange})`;
 }
 
 function getDefaultGymSeries() {
@@ -131,6 +140,11 @@ function renderExecutiveTop(data) {
   badgeEl.className = `sem-badge ${readiness.semaphore}`;
   badgeEl.textContent = semIcons[readiness.semaphore] || "Atenção";
 
+  const w = data.todayWorkout || {};
+  const zones = data.athleteConfig?.trainingZones || [];
+  const todayZoneTip = getWorkoutPaceZoneAdvice(w.name, zones, readiness.semaphore);
+  const nextZoneTip = data.nextWorkout ? getWorkoutPaceZoneAdvice(data.nextWorkout.name, zones, "green") : null;
+
   document.getElementById("readinessVerdict").textContent = readiness.verdictSimple;
   document.getElementById("readinessAction").textContent = readiness.shortAction || readiness.actionRecommendation;
   const rWarnEl = document.getElementById("readinessWarn");
@@ -158,7 +172,6 @@ function renderExecutiveTop(data) {
   `;
 
   // Card 2: Treino & Foco (3 linhas curtas)
-  const w = data.todayWorkout || {};
   const phase = data.periodization?.activePhase;
   const phaseTagEl = document.getElementById("workoutPhaseTag");
   if (data.periodization?.currentWeekOf16 > 0) {
@@ -185,9 +198,6 @@ function renderExecutiveTop(data) {
   const shoeText = w.recommendedShoe
     ? ` • Tênis: ${w.recommendedShoe.shoe}`
     : (data.shoeRotation?.highlight ? ` • Próx. (${data.shoeRotation.highlight.dayShort}): ${data.shoeRotation.highlight.shoe}` : "");
-  const zones = data.athleteConfig?.trainingZones || [];
-  const todayZoneTip = getWorkoutPaceZoneAdvice(w.name, zones, readiness.semaphore);
-  const nextZoneTip = data.nextWorkout ? getWorkoutPaceZoneAdvice(data.nextWorkout.name, zones, "green") : null;
   const isRest = /descanso/i.test(w.name || "");
   document.getElementById("workoutAction").innerHTML = isRest
     ? (data.nextWorkout
@@ -665,8 +675,8 @@ function renderRunningSection(data) {
   // Zonas
   const zones = data.athleteConfig?.trainingZones || [];
   document.getElementById("zonesTable").innerHTML = `
-    <thead><tr><th>Zona</th><th>Ritmo</th><th>FC</th><th>Objetivo</th></tr></thead>
-    <tbody>${zones.map((z) => `<tr><td><strong>${esc(z.zone)} • ${esc(z.name)}</strong></td><td>${esc(z.paceRange)}</td><td>${esc(z.hrRange)}</td><td>${esc(z.purpose)}</td></tr>`).join("")}</tbody>
+    <thead><tr><th>Zona</th><th>Ritmo</th><th>Velocidade (Esteira)</th><th>FC</th><th>Objetivo</th></tr></thead>
+    <tbody>${zones.map((z) => `<tr><td><strong>${esc(z.zone)} • ${esc(z.name)}</strong></td><td>${esc(z.paceRange)}</td><td><strong>${esc(formatZoneSpeedRange(z))}</strong></td><td>${esc(z.hrRange)}</td><td>${esc(z.purpose)}</td></tr>`).join("")}</tbody>
   `;
 
   // Planilha de Treinos (somente eventos reais do Intervals.icu)
