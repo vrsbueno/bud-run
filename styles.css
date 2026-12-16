@@ -275,8 +275,8 @@ details.tech-details .tech-body { margin-top: 7px; line-height: 1.5; color: #cbd
 
 /* Nutrition Protocol */
 .protocol-card { background: linear-gradient(145deg, #1a2639, #131d2e); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 14px; padding: 16px; margin-bottom: 22px; }
-.protocol-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-.protocol-heading { font-size: 15px; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+.protocol-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.protocol-heading { font-size: 15px; font-weight: 800; color: var(--accent); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .protocol-sub { font-size: 12px; color: #e2e8f0; font-weight: 600; margin-top: 2px; }
 .macro-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .daily-totals-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; margin-bottom: 12px; }
