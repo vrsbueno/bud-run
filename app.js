@@ -411,7 +411,10 @@ function renderProtocol(proto, isTodayPreset = false) {
         <div class="meal-time">${esc(m.time)}</div>
         <div>
           <div class="meal-title-row">
-            <div class="meal-title">${esc(m.title)}</div>
+            <div class="meal-title-wrap">
+              <div class="meal-title">${esc(m.title)}</div>
+              ${m.macros ? `<span class="meal-macro-badge">${esc(m.macros)}</span>` : ""}
+            </div>
             ${isNext ? `<span class="meal-next-badge">${nextLabel}</span>` : ""}
           </div>
           <div class="meal-detail">${esc(m.detail)}</div>
