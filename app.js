@@ -1,6 +1,7 @@
 import { getNowBRT, formatDM, formatDMY, getWeekBoundsMonSun, addDaysISO } from "/lib/brtDate.js";
 import { evaluateReadiness, normalizeAlcoholCategory, formatAlcoholLabel } from "/lib/readinessEngine.js";
 import { computeShoeAccumulatedKm } from "/lib/runningEngine.js";
+import { paginateActivities } from "/lib/planCalendar.js";
 import { buildRaceWorkout, extractGridGeometryFromOperatorList, parsePdfTextItemsToPlan } from "/lib/pdfPlanParser.js";
 import { bindChartTooltips, buildBarChartHTML, buildLineChartHTML } from "/lib/charts.js?v=2";
 
@@ -75,7 +76,9 @@ let appState = {
   latestReadiness: null,
   pmcMode: "calibrated",
   protoPreset: "today",
-  gymSeries: getDefaultGymSeries()
+  gymSeries: getDefaultGymSeries(),
+  planView: "list",
+  activitiesPage: 1
 };
 
 function readLS(key, fallback) {
@@ -591,16 +594,50 @@ function renderRunningSection(data) {
     `;
   }).join("");
 
-  // Tabela redesenhada: 8 colunas em 1 linha. Tênis travado <= 13/12/2026; editável via pop-up > 13/12/2026
-  document.getElementById("activitiesSubtitle").textContent = data.activitiesSubtitle || "Atividades dos últimos 45 dias";
+  // Tabela de Atividades completa e paginada (30 por página, ordem mais recente -> mais antiga)
   const acts = data.recentActivities || [];
   const shoeNames = (data.shoeCatalogWithWear || []).map((s) => s.name);
   const overrides = readLS(KEYS.shoeOverrides, {});
   const lockCutoffISO = data.shoeSnapshotDateISO || "2026-12-13";
+  const pageData = paginateActivities(acts, appState.activitiesPage, 30);
+  appState.activitiesPage = pageData.page;
 
-  document.getElementById("activitiesTableBody").innerHTML = acts.length > 0
-    ? acts.map((a) => {
-      const isLocked = !a.dateISO || a.dateISO <= lockCutoffISO;
+  const totalBadgeEl = document.getElementById("activitiesTotalBadge");
+  if (totalBadgeEl) {
+    totalBadgeEl.textContent = `${pageData.totalItems} ${pageData.totalItems === 1 ? "atividade" : "atividades"}`;
+  }
+
+  const renderPaginationControls = (containerId) => {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (pageData.totalPages <= 1) {
+      el.innerHTML = "";
+      return;
+    }
+    el.innerHTML = `
+      <button type="button" class="btn-secondary act-page-prev" ${!pageData.hasPrev ? "disabled" : ""}>← Anterior</button>
+      <span class="pagination-info">Página ${pageData.page} de ${pageData.totalPages}</span>
+      <button type="button" class="btn-secondary act-page-next" ${!pageData.hasNext ? "disabled" : ""}>Próxima →</button>
+    `;
+    el.querySelector(".act-page-prev")?.addEventListener("click", () => {
+      if (appState.activitiesPage > 1) {
+        appState.activitiesPage -= 1;
+        renderRunningSection(data);
+      }
+    });
+    el.querySelector(".act-page-next")?.addEventListener("click", () => {
+      if (appState.activitiesPage < pageData.totalPages) {
+        appState.activitiesPage += 1;
+        renderRunningSection(data);
+      }
+    });
+  };
+  renderPaginationControls("activitiesPaginationTop");
+  renderPaginationControls("activitiesPaginationBottom");
+
+  document.getElementById("activitiesTableBody").innerHTML = pageData.items.length > 0
+    ? pageData.items.map((a) => {
+      const isLocked = !a.dateISO || a.dateISO <= lockCutoffISO || String(a.id).startsWith("hist-");
       const selectedShoe = isLocked ? (a.defaultShoe || shoeNames[0]) : (overrides[a.id] || a.defaultShoe || shoeNames[0]);
       const shoeCell = isLocked
         ? `<span>${esc(selectedShoe)}</span>`
@@ -618,7 +655,7 @@ function renderRunningSection(data) {
         </tr>
       `;
     }).join("")
-    : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">Sem atividades nos últimos 45 dias.</td></tr>`;
+    : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">Sem atividades registradas.</td></tr>`;
 
   document.querySelectorAll(".edit-shoe-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -719,9 +756,25 @@ function renderRunningSection(data) {
     <tbody>${zones.map((z) => `<tr><td><strong>${esc(z.zone)} • ${esc(z.name)}</strong></td><td>${esc(z.paceRange)}</td><td><strong>${esc(formatZoneSpeedRange(z))}</strong></td><td>${esc(z.hrRange)}</td><td>${esc(z.purpose)}</td></tr>`).join("")}</tbody>
   `;
 
-  // Planilha de Treinos (somente eventos reais do Intervals.icu)
+  // Planilha de Treinos Viva (planejado x realizado + alternador Lista Semanal | Grade do Mês)
   const planWeeks = data.trainingPlanWeeks || [];
+  const planMonths = data.planCalendarMonths || [];
   const planEl = document.getElementById("trainingPlanContent");
+  const cyclePillEl = document.getElementById("planCyclePill");
+  if (cyclePillEl) {
+    const halfRace = (data.raceCountdowns || []).find((r) => /meia/i.test(r.name || ""));
+    const wkNum = data.periodization?.currentWeekOf16 || 0;
+    const wkPart = wkNum > 0 ? `Ciclo ${wkNum}/16` : (data.periodization?.activePhase?.label || "Ciclo 16 sem");
+    const halfPart = halfRace ? ` • faltam ${fmtDec(halfRace.weeksLeft)} sem p/ Meia de SP (${halfRace.dateBR})` : "";
+    cyclePillEl.textContent = `🎯 ${wkPart}${halfPart}`;
+  }
+
+  const isMobileViewport = window.matchMedia && window.matchMedia("(max-width: 720px)").matches;
+  const activePlanView = isMobileViewport ? "list" : (appState.planView || "list");
+  document.querySelectorAll("#planViewToggle .tab-pill").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-planview") === activePlanView);
+  });
+
   if (planEl) {
     const todayISO = data.todayISO || getNowBRT().todayISO;
     const allWorkouts = planWeeks.flatMap((wk) => wk.workouts || []);
@@ -730,43 +783,102 @@ function renderRunningSection(data) {
       || null;
     const highlightIsToday = Boolean(highlightWorkout && highlightWorkout.dateISO === todayISO);
 
-    planEl.innerHTML = planWeeks.length === 0
-      ? `<div class="empty-state"><strong>Sem treinos planejados</strong>Nenhum treino futuro encontrado no calendário do Intervals.icu.</div>`
-      : planWeeks.map((wk) => `
-          <div class="info-box" style="margin-bottom:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-              <h4 style="margin:0;">${esc(wk.label)}${wk.isCurrent ? ` <span class="badge-week badge-current" style="margin-left:6px;">Atual</span>` : ""}</h4>
-              <span class="tag-chip">${wk.workouts.length > 0 ? `${fmtDec(wk.totalKm)} km • ${wk.workouts.length} treinos` : "Sem planilha"}</span>
-            </div>
-            ${wk.workouts.length === 0
-              ? `<div style="font-size:12px;color:var(--muted);padding:4px 0;">Sem treinos planejados no Intervals.icu para esta semana.</div>`
-              : `<div class="table-wrap"><table class="data-table">
-                  <thead><tr><th>Dia</th><th>Treino</th><th>Distância</th><th>Ritmo-alvo &amp; Zona</th></tr></thead>
-                  <tbody>
-                    ${wk.workouts.map((wo) => {
-                      const zTip = getWorkoutPaceZoneAdvice(wo.name, zones, "green") || "-";
-                      const isHighlighted = highlightWorkout && wo.dateISO === highlightWorkout.dateISO && wo.name === highlightWorkout.name;
-                      const isPast = Boolean(wo.dateISO && wo.dateISO < todayISO);
-                      const rowClass = isHighlighted
-                        ? (highlightIsToday ? "plan-row-today" : "plan-row-next")
-                        : (isPast ? "plan-row-past" : "");
-                      const badgeHtml = isHighlighted
-                        ? `<span class="plan-status-badge ${highlightIsToday ? "is-today" : "is-next"}">${highlightIsToday ? "Hoje" : "Próximo"}</span>`
-                        : "";
-                      return `
-                        <tr class="${rowClass}">
-                          <td style="white-space:nowrap;"><strong>${esc(wo.dayShort)}</strong> • ${esc(wo.dateBR)}</td>
-                          <td><div class="plan-workout-head"><strong>${esc(wo.name)}</strong>${badgeHtml}</div>${wo.description ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(wo.description)}</div>` : ""}</td>
-                          <td style="white-space:nowrap;">${wo.distKm > 0 ? `${fmtDec(wo.distKm)} km` : "-"}</td>
-                          <td style="font-size:11.5px;color:var(--primary);">${esc(zTip)}</td>
-                        </tr>
-                      `;
-                    }).join("")}
-                  </tbody>
-                </table></div>`
-            }
+    const renderExecBadge = (wo) => {
+      const ex = wo.execution;
+      if (!ex) return "";
+      const multiTag = ex.runCount > 1 ? ` (${ex.runCount} reg.)` : "";
+      if (ex.status === "done") {
+        return `<span class="plan-exec-badge is-done">✅ Feito: ${esc(ex.distanceLabel)} (${esc(ex.pace)})${multiTag}</span>`;
+      }
+      if (ex.status === "relocated") {
+        return `<span class="plan-exec-badge is-relocated">↪ Feito em ${esc(ex.actualDayShort)} ${esc(ex.actualDateBR)}: ${esc(ex.distanceLabel)} (${esc(ex.pace)})${multiTag}</span>`;
+      }
+      if (ex.status === "missed") {
+        return `<span class="plan-exec-badge is-missed">Não registrado</span>`;
+      }
+      return "";
+    };
+
+    if (activePlanView === "grid" && planMonths.length > 0) {
+      const headers = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+      planEl.innerHTML = planMonths.map((mo) => `
+        <div class="info-box" style="margin-bottom:12px;">
+          <h4 style="margin-bottom:8px;">📅 ${esc(mo.label)}</h4>
+          <div class="plan-cal-grid">
+            ${headers.map((h) => `<div class="plan-cal-head">${h}</div>`).join("")}
+            ${(mo.days || []).map((cell) => {
+              const cls = [
+                "plan-cal-cell",
+                !cell.inMonth ? "is-outside" : "",
+                cell.isToday ? "is-today" : "",
+                cell.actual ? "has-actual" : ""
+              ].filter(Boolean).join(" ");
+              const plannedHtml = cell.planned
+                ? `<div class="plan-cal-planned">${esc(cell.planned.name)}${cell.planned.distKm > 0 ? ` <span>(${fmtDec(cell.planned.distKm)} km)</span>` : ""}</div>`
+                : "";
+              const actualHtml = cell.actual
+                ? `<div class="plan-cal-actual">${cell.actual.isUnplannedDay ? "🏃 Realizado" : "✅ Feito"}: ${esc(cell.actual.distanceLabel)} (${esc(cell.actual.pace)})</div>`
+                : (cell.planned?.relocatedTo
+                    ? `<div class="plan-cal-reloc">↪ Feito em ${esc(cell.planned.relocatedTo)}</div>`
+                    : (cell.planned && cell.isPast ? `<div class="plan-cal-missed">Não registrado</div>` : ""));
+              return `
+                <div class="${cls}">
+                  <div class="plan-cal-day"><span>${cell.dayNum}</span>${cell.isToday ? `<span class="plan-status-badge is-today">Hoje</span>` : ""}</div>
+                  ${plannedHtml}
+                  ${actualHtml}
+                </div>
+              `;
+            }).join("")}
           </div>
-        `).join("");
+        </div>
+      `).join("");
+    } else {
+      planEl.innerHTML = planWeeks.length === 0
+        ? `<div class="empty-state"><strong>Sem treinos planejados</strong>Nenhum treino futuro encontrado no calendário do Intervals.icu.</div>`
+        : planWeeks.map((wk) => `
+            <div class="info-box" style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <h4 style="margin:0;">${esc(wk.label)}${wk.isCurrent ? ` <span class="badge-week badge-current" style="margin-left:6px;">Atual</span>` : ""}</h4>
+                <span class="tag-chip">${wk.workouts.length > 0 ? `${wk.completedKm > 0 ? `${fmtDec(wk.completedKm)} / ` : ""}${fmtDec(wk.totalKm)} km • ${wk.workouts.length} treinos` : "Sem planilha"}</span>
+              </div>
+              ${wk.workouts.length === 0
+                ? `<div style="font-size:12px;color:var(--muted);padding:4px 0;">Sem treinos planejados no Intervals.icu para esta semana.</div>`
+                : `<div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>Dia</th><th>Treino</th><th>Distância</th><th>Ritmo-alvo &amp; Zona</th></tr></thead>
+                    <tbody>
+                      ${wk.workouts.map((wo) => {
+                        const zTip = getWorkoutPaceZoneAdvice(wo.name, zones, "green") || "-";
+                        const isHighlighted = highlightWorkout && wo.dateISO === highlightWorkout.dateISO && wo.name === highlightWorkout.name;
+                        const isPast = Boolean(wo.dateISO && wo.dateISO < todayISO);
+                        const rowClass = isHighlighted
+                          ? (highlightIsToday ? "plan-row-today" : "plan-row-next")
+                          : (isPast ? "plan-row-past" : "");
+                        const badgeHtml = isHighlighted
+                          ? `<span class="plan-status-badge ${highlightIsToday ? "is-today" : "is-next"}">${highlightIsToday ? "Hoje" : "Próximo"}</span>`
+                          : "";
+                        const execBadgeHtml = renderExecBadge(wo);
+                        return `
+                          <tr class="${rowClass}">
+                            <td style="white-space:nowrap;"><strong>${esc(wo.dayShort)}</strong> • ${esc(wo.dateBR)}</td>
+                            <td>
+                              <div class="plan-workout-head"><strong>${esc(wo.name)}</strong>${badgeHtml}</div>
+                              ${execBadgeHtml ? `<div style="margin-top:3px;">${execBadgeHtml}</div>` : ""}
+                              ${wo.description ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(wo.description)}</div>` : ""}
+                            </td>
+                            <td style="white-space:nowrap;">${wo.distKm > 0 ? `${fmtDec(wo.distKm)} km` : "-"}</td>
+                            <td style="font-size:11.5px;color:var(--primary);">${esc(zTip)}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table></div>`
+              }
+              ${(wk.extraRuns || []).length > 0
+                ? `<div style="font-size:11px;color:var(--muted);margin-top:6px;">🏃 Corrida(s) em dia fora da planilha nesta semana: ${wk.extraRuns.map((er) => `<strong>${esc(er.dayShort)} ${esc(er.dateBR)}</strong> (${esc(er.distanceLabel)} • ${esc(er.pace)})`).join(" • ")}</div>`
+                : ""}
+            </div>
+          `).join("");
+    }
   }
 }
 
@@ -1673,6 +1785,14 @@ window.addEventListener("DOMContentLoaded", () => {
   // Tabs Corrida (pílulas internas)
   document.querySelectorAll("#runningTabs .tab-pill").forEach((b) => {
     b.addEventListener("click", () => setRunTab(b.getAttribute("data-runtab")));
+  });
+
+  // Alternador Lista Semanal | Grade do Mês na Planilha de Treinos
+  document.querySelectorAll("#planViewToggle .tab-pill").forEach((b) => {
+    b.addEventListener("click", () => {
+      appState.planView = b.getAttribute("data-planview") || "list";
+      if (appState.data) renderRunningSection(appState.data);
+    });
   });
 
   // Navegação Sidebar Desktop & Mobile (Corrida apenas abre/fecha o submenu)

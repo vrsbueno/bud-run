@@ -24,6 +24,10 @@ import {
   normalizeAndEnrichRuns
 } from "../lib/runningEngine.js";
 import {
+  buildMonthlyCalendarGrids,
+  matchPlanWeeksWithRuns
+} from "../lib/planCalendar.js";
+import {
   fetchCheckins,
   fetchPersonalRecords,
   fetchScannedRunIds,
@@ -70,7 +74,7 @@ export default async function handler(req, res) {
     const base = `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}`;
     const [wellRes, actRes, evRes, gearRes, dbPrRes, scannedRes, chkRes, shoeOvRes] = await Promise.all([
       fetchEndpoint(`${base}/wellness?oldest=${wellnessOldest}&newest=${todayStr}`, AUTH_HEADER),
-      fetchEndpoint(`${base}/activities?oldest=2026-05-01&newest=${todayStr}`, AUTH_HEADER),
+      fetchEndpoint(`${base}/activities?oldest=2020-01-01&newest=${todayStr}`, AUTH_HEADER),
       fetchEndpoint(`${base}/events?oldest=${eventsOldest}&newest=${eventsNewest}`, AUTH_HEADER),
       fetchEndpoint(`${base}/gear`, AUTH_HEADER),
       fetchPersonalRecords(ATHLETE_ID),
@@ -358,37 +362,38 @@ export default async function handler(req, res) {
     const goalViability = evaluateGoalViability(enrichedRuns);
     const periodization = getCurrentPeriodizationPhase(todayStr);
 
-    // Atividades recentes (últimos 45 dias do Intervals.icu + semana passada/atual destacadas)
-    const recentActivities = enrichedRuns
-      .filter((r) => r.date >= addDaysISO(todayStr, -45) && !String(r.id).startsWith("hist-"))
-      .map((r) => {
-        let weekGroup = "Anteriores";
-        let weekGroupShort = "Anteriores";
-        if (r.date >= bounds.curMon && r.date <= bounds.curSun) {
-          weekGroup = "Semana Atual";
-          weekGroupShort = "Sem. Atual";
-        } else if (r.date >= bounds.lastMon && r.date <= bounds.lastSun) {
-          weekGroup = "Semana Passada";
-          weekGroupShort = "Sem. Passada";
-        }
-        return {
-          id: r.id,
-          dateISO: r.date,
-          date: r.dateBR,
-          name: r.name,
-          distance: `${r.distKm.toFixed(2)} km`,
-          distKm: r.distKm,
-          duration: r.duration,
-          pace: r.pace,
-          elevation: `${r.elevationM} m`,
-          surface: r.surface,
-          defaultShoe: r.defaultShoe || r.shoeName,
-          shoeName: shoeOverridesMap[String(r.id)] || r.defaultShoe || r.shoeName,
-          avgHR: r.avgHRLabel,
-          weekGroup,
-          weekGroupShort
-        };
-      });
+    // Histórico completo de atividades (Intervals.icu desde 2020 + histórico 2026 sem duplicidade, mais recente -> mais antiga)
+    const recentActivities = enrichedRuns.map((r) => {
+      const isHist = String(r.id).startsWith("hist-");
+      let weekGroup = "Histórico";
+      let weekGroupShort = "Histórico";
+      if (r.date >= bounds.curMon && r.date <= bounds.curSun) {
+        weekGroup = "Semana Atual";
+        weekGroupShort = "Sem. Atual";
+      } else if (r.date >= bounds.lastMon && r.date <= bounds.lastSun) {
+        weekGroup = "Semana Passada";
+        weekGroupShort = "Sem. Passada";
+      } else if (!isHist) {
+        weekGroup = "Anteriores";
+        weekGroupShort = "Anteriores";
+      }
+      return {
+        id: r.id,
+        dateISO: r.date,
+        date: formatDMY(r.date),
+        name: r.name,
+        distance: `${r.distKm.toFixed(2).replace(".", ",")} km`,
+        distKm: r.distKm,
+        duration: r.duration,
+        pace: r.pace,
+        elevation: `${r.elevationM} m`,
+        surface: r.surface,
+        defaultShoe: r.defaultShoe || r.shoeName,
+        shoeName: shoeOverridesMap[String(r.id)] || r.defaultShoe || r.shoeName,
+        weekGroup,
+        weekGroupShort
+      };
+    });
 
     const allTrackedRuns = enrichedRuns
       .filter((r) => !String(r.id).startsWith("hist-"))
@@ -504,13 +509,13 @@ export default async function handler(req, res) {
       })
       .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
 
-    const trainingPlanWeeks = [];
+    const rawTrainingPlanWeeks = [];
     for (let w = 0; w < 5; w++) {
       const wStart = addDaysISO(bounds.curMon, w * 7);
       const wEnd = addDaysISO(wStart, 6);
       const wRuns = liveWorkouts.filter((x) => x.dateISO >= wStart && x.dateISO <= wEnd);
       const totalKm = +(wRuns.reduce((s, x) => s + (x.distKm || 0), 0)).toFixed(1);
-      trainingPlanWeeks.push({
+      rawTrainingPlanWeeks.push({
         label: `Semana ${w + 1} (${formatDM(wStart)} a ${formatDM(wEnd)})`,
         startISO: wStart,
         endISO: wEnd,
@@ -519,6 +524,8 @@ export default async function handler(req, res) {
         workouts: wRuns
       });
     }
+    const trainingPlanWeeks = matchPlanWeeksWithRuns(rawTrainingPlanWeeks, enrichedRuns, todayStr);
+    const planCalendarMonths = buildMonthlyCalendarGrids(trainingPlanWeeks, enrichedRuns, todayStr);
 
     return res.status(200).json({
       success: true,
@@ -577,7 +584,8 @@ export default async function handler(req, res) {
       personalRecords,
       todayPersonalRecords,
       trainingPlanWeeks,
-      activitiesSubtitle: `Semana Passada (${formatDM(bounds.lastMon)} a ${formatDM(bounds.lastSun)}) & Semana Atual (${formatDM(bounds.curMon)} a ${formatDM(bounds.curSun)})`,
+      planCalendarMonths,
+      activitiesTotalCount: recentActivities.length,
       recentActivities
     });
   } catch (error) {
