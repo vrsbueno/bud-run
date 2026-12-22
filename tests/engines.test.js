@@ -16,6 +16,7 @@ import {
   computeShoeAccumulatedKm,
   estimateScheduledEventMetrics,
   evaluateGoalViability,
+  extractTodayPersonalRecords,
   mergePersonalRecordsWithOverrides,
   normalizeAndEnrichRuns
 } from "../lib/runningEngine.js";
@@ -484,4 +485,30 @@ test("Pacote 3 (G2 + G3): cafeína tolerada e separação de prontidão pré vs.
   assert.equal(rPost.isCompletedToday, true);
   assert.equal(rPost.verdictSimple, "Treino de hoje concluído");
   assert.match(rPost.shortAction, /Amanhã: 2k Aquec \+ 5k Progressivo/i);
+});
+
+test("Pacote C: selo de Novo RP aparece só na data do recorde e some sozinho no dia seguinte", () => {
+  const prsWithToday = mergePersonalRecordsWithOverrides(ATHLETE_CONFIG.personalRecords, [
+    { distanceKm: 5, surface: "Rua (GPS)", timeSec: 1490, time: "24:50", pace: "4'58\" /km", paceSecPerKm: 298, date: "31/12/2026", source: "Intervals.icu (Prova 10K)", hasData: true },
+    { distanceKm: 10, surface: "Rua (GPS)", timeSec: 3138, time: "52:18", pace: "5'14\" /km", paceSecPerKm: 314, date: "31/12/2026", source: "Intervals.icu (Prova 10K)", hasData: true }
+  ]);
+
+  // No dia do recorde (31/12/2026) -> exibe os 2 RPs batidos hoje
+  const todayHits = extractTodayPersonalRecords(prsWithToday, "2026-12-31");
+  assert.equal(todayHits.length, 2);
+  assert.equal(todayHits[0].dist, "5 km");
+  assert.equal(todayHits[0].time, "24:50");
+  assert.equal(todayHits[1].dist, "10 km");
+  assert.equal(todayHits[1].time, "52:18");
+  assert.equal(todayHits[1].surface, "Rua");
+
+  // No dia seguinte (01/01/2027) -> desaparece sozinho sem localStorage
+  const nextDayHits = extractTodayPersonalRecords(prsWithToday, "2027-01-01");
+  assert.equal(nextDayHits.length, 0);
+
+  // Recorde de ontem (30/12) não aparece em 31/12
+  const yesterdayOnly = mergePersonalRecordsWithOverrides(ATHLETE_CONFIG.personalRecords, [
+    { distanceKm: 1, surface: "Rua (GPS)", timeSec: 270, time: "4'30\"", pace: "4'30\" /km", paceSecPerKm: 270, date: "30/12/2026", source: "Intervals.icu", hasData: true }
+  ]);
+  assert.equal(extractTodayPersonalRecords(yesterdayOnly, "2026-12-31").length, 0);
 });

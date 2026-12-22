@@ -201,6 +201,11 @@ function renderExecutiveTop(data) {
   const activeW = allW.find((wk) => wk.status === "in_progress") || curWeeks[curWeeks.length - 1];
   const plannedNextW = allW.find((wk) => wk.status === "planned");
 
+  const todayPRs = Array.isArray(data.todayPersonalRecords) ? data.todayPersonalRecords : [];
+  const todayPRBadgeHtml = todayPRs.length > 0
+    ? `<div style="margin-top:6px;padding:4px 8px;border-radius:6px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.38);color:var(--gold);font-size:11.5px;font-weight:700;">🏆 ${todayPRs.length === 1 ? "Novo RP hoje" : "Novos RPs hoje"}: ${todayPRs.map((p) => `${esc(p.dist)} em ${esc(p.time)} (${esc(p.surface)})`).join(" • ")}</div>`
+    : "";
+
   if (doneToday) {
     const hrTxt = doneToday.avgHR ? ` (FC ${doneToday.avgHR} bpm)` : "";
     document.getElementById("workoutName").textContent = `✅ Concluído hoje: ${doneToday.distance} em ${doneToday.pace}${hrTxt}`;
@@ -212,18 +217,18 @@ function renderExecutiveTop(data) {
       : (data.nextWorkout
           ? `Amanhã: descanso de corrida • Próximo (${esc(data.nextWorkout.dateBR)}): ${esc(data.nextWorkout.name)}.`
           : "Amanhã: descanso programado de corrida.");
-    document.getElementById("workoutAction").innerHTML = tmwLine;
+    document.getElementById("workoutAction").innerHTML = `${tmwLine}${todayPRBadgeHtml}`;
   } else {
     document.getElementById("workoutName").textContent = w.name || "Descanso de Corrida";
     const shoeText = w.recommendedShoe
       ? ` • Tênis: ${w.recommendedShoe.shoe}`
       : (data.shoeRotation?.highlight ? ` • Próx. (${data.shoeRotation.highlight.dayShort}): ${data.shoeRotation.highlight.shoe}` : "");
     const isRest = /descanso/i.test(w.name || "");
-    document.getElementById("workoutAction").innerHTML = isRest
+    document.getElementById("workoutAction").innerHTML = (isRest
       ? (data.nextWorkout
           ? `Amanhã (${esc(data.nextWorkout.dateBR)}): ${esc(data.nextWorkout.name)}${esc(shoeText)}.${nextZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(nextZoneTip)}</div>` : ""}`
           : "Descanso programado de corrida.")
-      : `${esc(w.distance || "-")} (${esc(w.duration || "-")})${w.warmup ? ` • ${esc(w.warmup)}` : ""}${esc(shoeText)}.${todayZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(todayZoneTip)}</div>` : ""}`;
+      : `${esc(w.distance || "-")} (${esc(w.duration || "-")})${w.warmup ? ` • ${esc(w.warmup)}` : ""}${esc(shoeText)}.${todayZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(todayZoneTip)}</div>` : ""}`) + todayPRBadgeHtml;
   }
 
   const alerts = data.volumeStats?.progressionAlerts || [];
@@ -361,8 +366,18 @@ function renderChartsPanel(data) {
 
   const extraGrid = document.getElementById("extraChartsGrid");
   if (extraGrid) {
-    extraGrid.innerHTML = rhrHtml + efHtml + sleepHtml;
+    // Card sem dados é omitido: oculta Batimento de Repouso se não houver nenhuma leitura nos últimos 60d
+    const extraCharts = [];
+    if (rhrPts.length > 0) extraCharts.push(rhrHtml);
+    extraCharts.push(efHtml, sleepHtml);
+    extraGrid.innerHTML = extraCharts.join("");
     bindChartTooltips(extraGrid);
+    const moreSummary = document.querySelector("#moreChartsDetails > summary");
+    if (moreSummary) {
+      moreSummary.textContent = rhrPts.length > 0
+        ? "📊 Ver outros gráficos (Batimento de Repouso, Eficiência nos Longões e Sono)"
+        : "📊 Ver outros gráficos (Eficiência nos Longões e Sono)";
+    }
   }
 }
 

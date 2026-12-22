@@ -18,6 +18,7 @@ import {
   computeShoeAccumulatedKm,
   estimateScheduledEventMetrics,
   evaluateGoalViability,
+  extractTodayPersonalRecords,
   getCurrentPeriodizationPhase,
   mergePersonalRecordsWithOverrides,
   normalizeAndEnrichRuns
@@ -481,6 +482,8 @@ export default async function handler(req, res) {
       ));
     }
 
+    const todayPersonalRecords = extractTodayPersonalRecords(personalRecords, todayStr);
+
     // Planilha de Treinos: SOMENTE eventos reais do Intervals.icu (liveEvents), semana a semana Seg-Dom
     const dayShortNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
     const liveWorkouts = liveEvents
@@ -572,6 +575,7 @@ export default async function handler(req, res) {
       periodization,
       raceCountdowns,
       personalRecords,
+      todayPersonalRecords,
       trainingPlanWeeks,
       activitiesSubtitle: `Semana Passada (${formatDM(bounds.lastMon)} a ${formatDM(bounds.lastSun)}) & Semana Atual (${formatDM(bounds.curMon)} a ${formatDM(bounds.curSun)})`,
       recentActivities
