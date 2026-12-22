@@ -428,3 +428,60 @@ test("Pacote 2 (G4 + M3): projeção 10 km dinâmica (25:20 + 5'14\"/km) e estim
   assert.equal(est.distanceKm, 7.5);
   assert.equal(est.durationSec, 2934);
 });
+
+test("Pacote 3 (G2 + G3): cafeína tolerada e separação de prontidão pré vs. pós-treino", () => {
+  const baseWell = [
+    { id: "2026-12-18", restingHR: 52 },
+    { id: "2026-12-19", restingHR: 53 },
+    { id: "2026-12-20", restingHR: 52 },
+    { id: "2026-12-21", restingHR: 53 }
+  ];
+  const normalLoad = { ctl: 36, atl: 42, tsb: -6, acwr: 1.17, ctlPre: 36, atlPre: 40, tsbPre: -4, acwrPre: 1.11 };
+
+  // 1) 620 mg isolado com sono 8h e FC normal -> verde (sem alerta falso)
+  const r620 = evaluateReadiness({
+    todayISO: "2026-12-21",
+    wellnessArr: baseWell,
+    loadSummary: normalLoad,
+    checkinToday: { dateISO: "2026-12-21", sleepHours: 8, fatigue: 1, soreness: 1 },
+    checkinYesterday: { dateISO: "2026-12-20", caffeineMg: 620, alcoholCategory: "none" }
+  });
+  assert.equal(r620.semaphore, "green");
+
+  // 2) 800 mg isolado com sono 8h e FC normal -> verde + nota informativa neutra
+  const r800 = evaluateReadiness({
+    todayISO: "2026-12-21",
+    wellnessArr: baseWell,
+    loadSummary: normalLoad,
+    checkinToday: { dateISO: "2026-12-21", sleepHours: 8, fatigue: 1, soreness: 1 },
+    checkinYesterday: { dateISO: "2026-12-20", caffeineMg: 800, alcoholCategory: "none" }
+  });
+  assert.equal(r800.semaphore, "green");
+  assert.ok(r800.factors.some((f) => f.status === "neutral" && /750 mg/i.test(f.label)));
+
+  // 3) 620 mg + sono curto (<6h) -> amarelo com fator de cafeína combinada
+  const r620ShortSleep = evaluateReadiness({
+    todayISO: "2026-12-21",
+    wellnessArr: baseWell,
+    loadSummary: normalLoad,
+    checkinToday: { dateISO: "2026-12-21", sleepHours: 5.5, fatigue: 2, soreness: 1 },
+    checkinYesterday: { dateISO: "2026-12-20", caffeineMg: 620, alcoholCategory: "none" }
+  });
+  assert.equal(r620ShortSleep.semaphore, "yellow");
+  assert.ok(r620ShortSleep.factors.some((f) => f.status === "yellow" && /Cafeína/i.test(f.label)));
+
+  // 4) Treino concluído hoje: usa ACWR pré-treino (1.20) e não contamina com ACWR pós-treino (1.35)
+  const rPost = evaluateReadiness({
+    todayISO: "2026-12-21",
+    wellnessArr: baseWell,
+    loadSummary: { ctl: 36.8, atl: 48.1, tsb: -11.3, acwr: 1.35, ctlPre: 36.4, atlPre: 43.7, tsbPre: -7.3, acwrPre: 1.2 },
+    todayWorkout: { name: "Rodagem 6k Leve", distance: "6,0 km" },
+    tomorrowWorkout: { name: "2k Aquec + 5k Progressivo", distance: "7,0 km" },
+    completedTodayRun: { distKm: 6.53, distance: "6,53 km", pace: "6'21\"/km", avgHR: 121 },
+    checkinToday: { dateISO: "2026-12-21", sleepHours: 8, fatigue: 1, soreness: 1 }
+  });
+  assert.equal(rPost.semaphore, "green");
+  assert.equal(rPost.isCompletedToday, true);
+  assert.equal(rPost.verdictSimple, "Treino de hoje concluído");
+  assert.match(rPost.shortAction, /Amanhã: 2k Aquec \+ 5k Progressivo/i);
+});

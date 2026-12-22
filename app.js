@@ -113,7 +113,7 @@ function renderExecutiveTop(data) {
   const checkinToday = checkins.find((c) => c.dateISO === todayISO) || null;
   const checkinYesterday = checkins.find((c) => c.dateISO === addDaysISO(todayISO, -1)) || null;
 
-  // Reavalia prontidão combinando API + check-in de hoje + cafeína/álcool de ontem
+  // Reavalia prontidão combinando API + check-in de hoje + cafeína/álcool de ontem + treino concluído hoje
   const readiness = evaluateReadiness({
     todayISO,
     wellnessArr: (data.charts?.wellnessSeries || []).map((w) => ({
@@ -125,20 +125,25 @@ function renderExecutiveTop(data) {
     loadSummary: data.loadSummary?.calibrated || {},
     volumeAlerts: data.volumeStats?.progressionAlerts || [],
     todayWorkout: data.todayWorkout,
-    tomorrowWorkout: data.nextWorkout,
+    tomorrowWorkout: data.tomorrowWorkout || data.nextWorkout,
+    completedTodayRun: data.completedTodayRun || null,
     checkinToday,
     checkinYesterday,
     profileRhrFallback: data.athlete?.restingHrProfileBpm || 54
   });
   appState.latestReadiness = readiness;
 
-  // Card 1: Prontidão (3 linhas curtas)
+  // Card 1: Prontidão (3 linhas curtas + badge discreto de check-in pendente)
   const cardR = document.getElementById("cardReadiness");
   cardR.className = `exec-card sem-${readiness.semaphore}`;
   const semIcons = { green: "🟢 Liberado", yellow: "🟡 Atenção", red: "🔴 Segura hoje" };
   const badgeEl = document.getElementById("readinessBadge");
   badgeEl.className = `sem-badge ${readiness.semaphore}`;
-  badgeEl.textContent = semIcons[readiness.semaphore] || "Atenção";
+  badgeEl.textContent = readiness.isCompletedToday ? "✅ Concluído" : (semIcons[readiness.semaphore] || "Atenção");
+  const pendingChkEl = document.getElementById("checkinPendingBadge");
+  if (pendingChkEl) {
+    pendingChkEl.style.display = checkinToday ? "none" : "inline-flex";
+  }
 
   const w = data.todayWorkout || {};
   const zones = data.athleteConfig?.trainingZones || [];
@@ -187,23 +192,38 @@ function renderExecutiveTop(data) {
     phaseTagEl.setAttribute("data-tip", tip);
     phaseTagEl.setAttribute("title", tip);
   }
-  document.getElementById("workoutName").textContent = w.name || "Descanso de Corrida";
-
+  const doneToday = data.completedTodayRun || null;
+  const tmw = data.tomorrowWorkout || null;
   const curWeeks = data.volumeStats?.currentMonth?.weeks || [];
   const nextWeeks = data.volumeStats?.nextMonth?.weeks || [];
   const allW = [...curWeeks, ...nextWeeks];
   const activeW = allW.find((wk) => wk.status === "in_progress") || curWeeks[curWeeks.length - 1];
   const plannedNextW = allW.find((wk) => wk.status === "planned");
 
-  const shoeText = w.recommendedShoe
-    ? ` • Tênis: ${w.recommendedShoe.shoe}`
-    : (data.shoeRotation?.highlight ? ` • Próx. (${data.shoeRotation.highlight.dayShort}): ${data.shoeRotation.highlight.shoe}` : "");
-  const isRest = /descanso/i.test(w.name || "");
-  document.getElementById("workoutAction").innerHTML = isRest
-    ? (data.nextWorkout
-        ? `Amanhã (${esc(data.nextWorkout.dateBR)}): ${esc(data.nextWorkout.name)}${esc(shoeText)}.${nextZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(nextZoneTip)}</div>` : ""}`
-        : "Descanso programado de corrida.")
-    : `${esc(w.distance || "-")} (${esc(w.duration || "-")})${w.warmup ? ` • ${esc(w.warmup)}` : ""}${esc(shoeText)}.${todayZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(todayZoneTip)}</div>` : ""}`;
+  if (doneToday) {
+    const hrTxt = doneToday.avgHR ? ` (FC ${doneToday.avgHR} bpm)` : "";
+    document.getElementById("workoutName").textContent = `✅ Concluído hoje: ${doneToday.distance} em ${doneToday.pace}${hrTxt}`;
+    const tmwShoe = tmw?.recommendedShoe?.shoe
+      ? ` • Tênis: ${tmw.recommendedShoe.shoe}`
+      : "";
+    const tmwLine = tmw && !/descanso/i.test(tmw.name || "")
+      ? `Amanhã (${esc(tmw.dateBR)}): ${esc(tmw.name)}${tmw.distance && tmw.distance !== "-" ? ` (${esc(tmw.distance)})` : ""}${esc(tmwShoe)}.`
+      : (data.nextWorkout
+          ? `Amanhã: descanso de corrida • Próximo (${esc(data.nextWorkout.dateBR)}): ${esc(data.nextWorkout.name)}.`
+          : "Amanhã: descanso programado de corrida.");
+    document.getElementById("workoutAction").innerHTML = tmwLine;
+  } else {
+    document.getElementById("workoutName").textContent = w.name || "Descanso de Corrida";
+    const shoeText = w.recommendedShoe
+      ? ` • Tênis: ${w.recommendedShoe.shoe}`
+      : (data.shoeRotation?.highlight ? ` • Próx. (${data.shoeRotation.highlight.dayShort}): ${data.shoeRotation.highlight.shoe}` : "");
+    const isRest = /descanso/i.test(w.name || "");
+    document.getElementById("workoutAction").innerHTML = isRest
+      ? (data.nextWorkout
+          ? `Amanhã (${esc(data.nextWorkout.dateBR)}): ${esc(data.nextWorkout.name)}${esc(shoeText)}.${nextZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(nextZoneTip)}</div>` : ""}`
+          : "Descanso programado de corrida.")
+      : `${esc(w.distance || "-")} (${esc(w.duration || "-")})${w.warmup ? ` • ${esc(w.warmup)}` : ""}${esc(shoeText)}.${todayZoneTip ? `<div style="margin-top:4px;font-size:11.5px;color:var(--primary);">🎯 Pace/Zona: ${esc(todayZoneTip)}</div>` : ""}`;
+  }
 
   const alerts = data.volumeStats?.progressionAlerts || [];
   const wWarnEl = document.getElementById("workoutWarn");
@@ -1349,6 +1369,7 @@ window.addEventListener("DOMContentLoaded", () => {
   // Modais e botões de topo
   document.getElementById("openCheckinBtn").addEventListener("click", openCheckinModal);
   document.getElementById("openCheckinFromSecBtn")?.addEventListener("click", openCheckinModal);
+  document.getElementById("checkinPendingBadge")?.addEventListener("click", openCheckinModal);
   document.getElementById("closeCheckinBtn").addEventListener("click", () => document.getElementById("checkinModal").classList.remove("open"));
   document.getElementById("closeActionModalBtn")?.addEventListener("click", () => document.getElementById("actionModal").classList.remove("open"));
   document.getElementById("actionModal")?.addEventListener("click", (e) => {
@@ -1359,7 +1380,7 @@ window.addEventListener("DOMContentLoaded", () => {
     if (appState.data) renderGymSection(appState.data);
     navigateTo("secMusculacao");
   });
-  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "activities"));
+  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "plan"));
   document.getElementById("refreshBtn").addEventListener("click", () => loadDashboardData({ force: true }));
   document.getElementById("closePinBtn")?.addEventListener("click", () => {
     pendingPinAction = null;

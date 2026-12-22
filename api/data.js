@@ -265,7 +265,39 @@ export default async function handler(req, res) {
       ? { shoe: todayShoeItem.shoe, reason: todayShoeItem.reason }
       : null;
 
-    // Motor de Prontidão Explicável (P0.2 + check-ins do Supabase já no servidor)
+    if (tomorrowWorkout) {
+      const tmwShoeItem = shoeRotation.schedule.find((s) => s.dateISO === tomorrowStr) || null;
+      tomorrowWorkout.recommendedShoe = tmwShoeItem
+        ? { shoe: tmwShoeItem.shoe, reason: tmwShoeItem.reason }
+        : null;
+    }
+
+    // Corrida já concluída hoje (se sincronizada no Intervals.icu)
+    const todayCompletedRuns = enrichedRuns.filter((r) => r.date === todayStr);
+    const completedTodayRun = todayCompletedRuns.length > 0
+      ? (() => {
+          const totalKm = Math.round(todayCompletedRuns.reduce((s, r) => s + r.distKm, 0) * 100) / 100;
+          const totalSec = todayCompletedRuns.reduce((s, r) => s + r.movingTimeSec, 0);
+          const main = todayCompletedRuns[0];
+          const paceSec = totalKm > 0 ? totalSec / totalKm : main.paceSecPerKm;
+          const pMin = Math.floor(paceSec / 60);
+          const pSec = Math.round(paceSec % 60);
+          const paceStr = totalKm > 0 ? `${pMin}'${String(pSec).padStart(2, "0")}"/km` : main.pace;
+          return {
+            id: main.id,
+            name: main.name,
+            distKm: totalKm,
+            distance: `${totalKm.toFixed(2).replace(".", ",")} km`,
+            pace: paceStr,
+            avgHR: main.avgHR || null,
+            avgHRLabel: main.avgHR ? `${main.avgHR} bpm` : null,
+            surface: main.surface,
+            shoeName: shoeOverridesMap[String(main.id)] || main.defaultShoe || main.shoeName
+          };
+        })()
+      : null;
+
+    // Motor de Prontidão Explicável (P0.2 + check-ins do Supabase + separação pré vs. pós-treino)
     const readiness = evaluateReadiness({
       todayISO: todayStr,
       wellnessArr,
@@ -273,6 +305,7 @@ export default async function handler(req, res) {
       volumeAlerts: progression.alerts,
       todayWorkout,
       tomorrowWorkout,
+      completedTodayRun,
       checkinToday,
       checkinYesterday,
       profileRhrFallback: ATHLETE_CONFIG.profile.restingHrProfileBpm
@@ -512,6 +545,8 @@ export default async function handler(req, res) {
         methodologyDoc: pmcCalibrated.methodologyDoc
       },
       todayWorkout,
+      tomorrowWorkout,
+      completedTodayRun,
       nextWorkout,
       shoeRotation,
       shoeCatalogWithWear,

@@ -116,7 +116,10 @@
           <article class="exec-card" id="cardReadiness">
             <div class="exec-kicker">
               <span>1. Prontidão do Corpo</span>
-              <span class="sem-badge" id="readinessBadge">Verificando</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <button type="button" class="tag-chip warn" id="checkinPendingBadge" style="display:none;cursor:pointer;" title="Clique para preencher o Check-in 15s">Check-in pendente</button>
+                <span class="sem-badge" id="readinessBadge">Verificando</span>
+              </span>
             </div>
             <div class="exec-line-verdict" id="readinessVerdict">Sincronizando...</div>
             <div class="exec-line-do" id="readinessAction">Aguarde a leitura de hoje.</div>
@@ -356,7 +359,7 @@
     </main>
 
     <footer class="footer" id="footerText">
-      BUD Run • Compilado em 21/12/2026 às 23:25 (BRT) • sa-east-1 • Via Intervals.icu API
+      BUD Run • Compilado em 21/12/2026 às 23:32 (BRT) • sa-east-1 • Via Intervals.icu API
     </footer>
   </div>
 
@@ -400,6 +403,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=27"></script>
+  <script type="module" src="/app.js?v=28"></script>
 </body>
 </html>
