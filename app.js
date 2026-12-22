@@ -1,7 +1,7 @@
 import { getNowBRT, formatDM, formatDMY, getWeekBoundsMonSun, addDaysISO } from "/lib/brtDate.js";
 import { evaluateReadiness, normalizeAlcoholCategory, formatAlcoholLabel } from "/lib/readinessEngine.js";
 import { computeShoeAccumulatedKm } from "/lib/runningEngine.js";
-import { buildRaceWorkout, parsePdfTextItemsToPlan } from "/lib/pdfPlanParser.js";
+import { buildRaceWorkout, extractGridGeometryFromOperatorList, parsePdfTextItemsToPlan } from "/lib/pdfPlanParser.js";
 import { bindChartTooltips, buildBarChartHTML, buildLineChartHTML } from "/lib/charts.js?v=2";
 
 const KEYS = {
@@ -1289,8 +1289,11 @@ async function extractTextItemsFromPdfFile(file) {
   const buf = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
   const page = await pdf.getPage(1);
-  const content = await page.getTextContent();
-  return (content.items || [])
+  const [content, opList] = await Promise.all([
+    page.getTextContent(),
+    page.getOperatorList()
+  ]);
+  const items = (content.items || [])
     .filter((it) => it && typeof it.str === "string" && it.str.trim())
     .map((it) => ({
       str: it.str,
@@ -1299,6 +1302,8 @@ async function extractTextItemsFromPdfFile(file) {
       width: Number(it.width ?? 0),
       height: Number(it.height ?? 0)
     }));
+  const { rowBoundsY, colBoundsX } = extractGridGeometryFromOperatorList(opList, pdfjsLib.OPS || {});
+  return { items, rowBoundsY, colBoundsX };
 }
 
 let pdfImportState = {
@@ -1525,9 +1530,11 @@ async function handlePdfPlanFile(file) {
     statusEl.textContent = "Lendo PDF...";
   }
   try {
-    const items = await extractTextItemsFromPdfFile(file);
+    const { items, rowBoundsY, colBoundsX } = await extractTextItemsFromPdfFile(file);
     const parsed = parsePdfTextItemsToPlan(items, {
-      referenceDateISO: appState.data?.todayISO || getNowBRT().todayISO
+      referenceDateISO: appState.data?.todayISO || getNowBRT().todayISO,
+      rowBoundsY,
+      colBoundsX
     });
     if (!parsed.ok || parsed.workouts.length === 0) {
       if (statusEl) {

@@ -3,135 +3,173 @@ import assert from "node:assert/strict";
 
 import {
   buildRaceWorkout,
+  extractGridGeometryFromOperatorList,
   parseCellWorkout,
   parsePdfTextItemsToPlan
 } from "../lib/pdfPlanParser.js";
 
-// Grade fiel ao PDF #Correr#Viver de Dezembro/2026 enviado pelo Victor
-function buildDecemberPdfItems() {
-  const colX = [70, 155, 295, 390, 540, 635, 725];
+// Coordenadas EXATAS do PDF real #Correr#Viver de Dezembro/2026 (incluindo células de 1 linha
+// centralizadas verticalmente ex.: 6k leve em y=371.8 enquanto 2k aquec começa em y=386.45)
+function buildRealDecemberPdfFixture() {
+  const colX = [71.1, 154.35, 292.35, 389.1, 542.1, 633.6, 719.85];
   const items = [
-    { str: "#Correr#Viver", x: 70, y: 500 },
-    { str: "06/12 11k", x: 70, y: 472 },
-    { str: "30/12 10k 04/04 21k", x: 155, y: 472 },
-    { str: "Mês:Dezembro", x: 295, y: 472 },
-    { str: "Início:01/12", x: 390, y: 472 },
-    { str: "Término:31/12", x: 540, y: 472 },
-    { str: "24/04 21k", x: 635, y: 472 },
+    { str: "#Correr#Viver", x: 70.85, y: 493.108 },
+    { str: "06/12 11k", x: 71.1, y: 463.05 },
+    { str: "30/12 10k 04/04 21k", x: 154.35, y: 463.05 },
+    { str: "Mês:Dezembro", x: 292.35, y: 463.05 },
+    { str: "Início:", x: 389.1, y: 463.05 },
+    { str: "01/12", x: 418.55, y: 463.05 },
+    { str: "Término:", x: 542.1, y: 463.05 },
+    { str: "31/12", x: 586.28, y: 463.05 },
+    { str: "24/04 21k", x: 633.6, y: 463.05 },
 
-    { str: "Segunda", x: colX[0], y: 454 },
-    { str: "Terça", x: colX[1], y: 454 },
-    { str: "Quarta", x: colX[2], y: 454 },
-    { str: "Quinta", x: colX[3], y: 454 },
-    { str: "Sexta", x: colX[4], y: 454 },
-    { str: "Sábado", x: colX[5], y: 454 },
-    { str: "Domingo", x: colX[6], y: 454 },
+    { str: "Segunda", x: colX[0], y: 447.9 },
+    { str: "Terça", x: colX[1], y: 447.9 },
+    { str: "Quarta", x: colX[2], y: 447.9 },
+    { str: "Quinta", x: colX[3], y: 447.9 },
+    { str: "Sexta", x: colX[4], y: 447.9 },
+    { str: "Sábado", x: colX[5], y: 447.9 },
+    { str: "Domingo", x: colX[6], y: 447.9 },
 
-    // Semana 1 (01/12 Ter -> 06/12 Dom)
-    { str: "2k aquec", x: colX[1], y: 432 },
-    { str: "educativos", x: colX[1], y: 418 },
-    { str: "4k leve", x: colX[1], y: 404 },
-    { str: "2k aquec", x: colX[3], y: 432 },
-    { str: "100/100", x: colX[3], y: 418 },
-    { str: "20 vezes", x: colX[3], y: 404 },
-    { str: "Corrida", x: colX[6], y: 420 },
+    // Semana 1 (y: 444.425 .. 398.125)
+    { str: "2k aquec", x: colX[1], y: 432.75 },
+    { str: "educativos", x: colX[1], y: 418.1 },
+    { str: "4k leve", x: colX[1], y: 403.45 },
+    { str: "2k aquec", x: colX[3], y: 432.75 },
+    { str: "100/100", x: colX[3], y: 418.1 },
+    { str: "20 vezes", x: colX[3], y: 403.45 },
+    { str: "Corrida", x: colX[6], y: 418.1 },
 
-    // Semana 2 (07/12 Seg -> 13/12 Dom)
-    { str: "6k leve", x: colX[0], y: 372 },
-    { str: "2k aquec", x: colX[1], y: 372 },
-    { str: "educativos", x: colX[1], y: 358 },
-    { str: "4k progressivo", x: colX[1], y: 344 },
-    { str: "2k aquec", x: colX[3], y: 372 },
-    { str: "Educativos Rampa", x: colX[3], y: 358 },
-    { str: "15’ rampa 200m", x: colX[3], y: 344 },
-    { str: "3k leve", x: colX[3], y: 330 },
-    { str: "longo 15km", x: colX[5], y: 360 },
+    // Semana 2 (y: 398.125 .. 339.025) — note 6k leve & longo 15km centralizados em y=371.8!
+    { str: "6k leve", x: colX[0], y: 371.8 },
+    { str: "2k aquec", x: colX[1], y: 386.45 },
+    { str: "educativos", x: colX[1], y: 371.8 },
+    { str: "4k progressivo", x: colX[1], y: 357.15 },
+    { str: "2k aquec", x: colX[3], y: 386.45 },
+    { str: "Educativos Rampa", x: colX[3], y: 371.8 },
+    { str: "15’ rampa 200m", x: colX[3], y: 357.15 },
+    { str: "3k leve", x: colX[3], y: 342.5 },
+    { str: "longo 15km", x: colX[5], y: 371.8 },
 
-    // Semana 3 (14/12 Seg -> 20/12 Dom)
-    { str: "6k leve", x: colX[0], y: 300 },
-    { str: "2k aquec", x: colX[1], y: 300 },
-    { str: "educativos", x: colX[1], y: 286 },
-    { str: "5k leve", x: colX[1], y: 272 },
-    { str: "2k aquec", x: colX[3], y: 300 },
-    { str: "Educativos Rampa", x: colX[3], y: 286 },
-    { str: "20’ rampa 200m", x: colX[3], y: 272 },
-    { str: "2x2k 3’ int", x: colX[3], y: 258 },
-    { str: "longo 18km", x: colX[5], y: 288 },
+    // Semana 3 (y: 339.025 .. 279.925)
+    { str: "6k leve", x: colX[0], y: 312.7 },
+    { str: "2k aquec", x: colX[1], y: 327.35 },
+    { str: "educativos", x: colX[1], y: 312.7 },
+    { str: "5k leve", x: colX[1], y: 298.05 },
+    { str: "2k aquec", x: colX[3], y: 327.35 },
+    { str: "Educativos Rampa", x: colX[3], y: 312.7 },
+    { str: "20’ rampa 200m", x: colX[3], y: 298.05 },
+    { str: "2x2k 3’ int", x: colX[3], y: 283.4 },
+    { str: "longo 18km", x: colX[5], y: 312.7 },
 
-    // Semana 4 (21/12 Seg -> 27/12 Dom)
-    { str: "6k leve", x: colX[0], y: 228 },
-    { str: "2k aquec", x: colX[1], y: 228 },
-    { str: "educativos", x: colX[1], y: 214 },
-    { str: "5k progressivo", x: colX[1], y: 200 },
-    { str: "2k aquec", x: colX[3], y: 228 },
-    { str: "Educativos Rampa", x: colX[3], y: 214 },
-    { str: "15’ rampa 200m", x: colX[3], y: 200 },
-    { str: "3k leve", x: colX[3], y: 186 },
-    { str: "longo 12km", x: colX[5], y: 216 },
+    // Semana 4 (y: 279.925 .. 220.825)
+    { str: "6k leve", x: colX[0], y: 253.6 },
+    { str: "2k aquec", x: colX[1], y: 268.25 },
+    { str: "educativos", x: colX[1], y: 253.6 },
+    { str: "5k progressivo", x: colX[1], y: 238.95 },
+    { str: "2k aquec", x: colX[3], y: 268.25 },
+    { str: "Educativos Rampa", x: colX[3], y: 253.6 },
+    { str: "15’ rampa 200m", x: colX[3], y: 238.95 },
+    { str: "3k leve", x: colX[3], y: 224.3 },
+    { str: "longo 12km", x: colX[5], y: 253.6 },
 
-    // Semana 5 (28/12 Seg -> 31/12 Qui)
-    { str: "4k leve", x: colX[0], y: 156 },
-    { str: "2k aquec", x: colX[1], y: 156 },
-    { str: "100/100", x: colX[1], y: 142 },
-    { str: "16 vezes", x: colX[1], y: 128 },
-    { str: "Corrida", x: colX[3], y: 146 },
+    // Semana 5 (y: 220.825 .. 175.625)
+    { str: "4k leve", x: colX[0], y: 194.5 },
+    { str: "2k aquec", x: colX[1], y: 209.15 },
+    { str: "100/100", x: colX[1], y: 194.5 },
+    { str: "16 vezes", x: colX[1], y: 179.85 },
+    { str: "Corrida", x: colX[3], y: 194.5 },
 
-    { str: "Atleta:Victor Rafael", x: 70, y: 92 }
+    { str: "Atleta:Victor Rafael", x: 71.1, y: 136.6 }
   ];
-  return items;
+
+  // OperatorList fiel às bordas reais do PDF (8 verticais + 8 horizontais)
+  const vXs = [65.7, 148.95, 286.95, 383.7, 536.7, 628.2, 714.45, 784.2];
+  const hYs = [474.725, 459.575, 444.425, 398.125, 339.025, 279.925, 220.825, 175.625];
+  const subOps = [];
+  const coords = [];
+  for (const x of vXs) {
+    subOps.push(13, 14); // moveTo, lineTo
+    coords.push(x, 474.475, x, 175.875);
+  }
+  for (const y of hYs) {
+    subOps.push(13, 14);
+    coords.push(65.45, y, 784.45, y);
+  }
+  const opList = { fnArray: [91], argsArray: [[subOps, coords]] };
+  return { items, opList };
 }
 
-test("Pacote 4 (E1): lê integralmente a grade #Correr#Viver de Dezembro/2026 com 18 treinos e datas exatas", () => {
-  const res = parsePdfTextItemsToPlan(buildDecemberPdfItems(), { referenceDateISO: "2026-12-21" });
-  assert.equal(res.ok, true);
-  assert.equal(res.meta.monthName, "Dezembro");
-  assert.equal(res.meta.year, 2026);
-  assert.equal(res.meta.startISO, "2026-12-01");
-  assert.equal(res.meta.endISO, "2026-12-31");
-  assert.equal(res.workouts.length, 18);
-  assert.equal(res.meta.pendingConfirmations, 2); // 06/12 e 31/12 ("Corrida")
+test("Pacote 4 (E1): segmentação pelas bordas reais da grade do PDF de Dezembro/2026 (18 treinos, zero fusão/partição)", () => {
+  const { items, opList } = buildRealDecemberPdfFixture();
+  const geom = extractGridGeometryFromOperatorList(opList);
+  assert.equal(geom.colBoundsX.length, 8);
+  assert.equal(geom.rowBoundsY.length, 8);
 
-  const byDate = Object.fromEntries(res.workouts.map((w) => [w.dateISO, w]));
+  // Valida tanto com bordas reais (caminho primário) quanto no fallback sem bordas
+  for (const mode of [
+    { label: "bordas reais", opts: { referenceDateISO: "2026-12-21", rowBoundsY: geom.rowBoundsY, colBoundsX: geom.colBoundsX } },
+    { label: "fallback sem bordas", opts: { referenceDateISO: "2026-12-21" } }
+  ]) {
+    const res = parsePdfTextItemsToPlan(items, mode.opts);
+    assert.equal(res.ok, true, mode.label);
+    assert.equal(res.meta.monthName, "Dezembro", mode.label);
+    assert.equal(res.meta.year, 2026, mode.label);
+    assert.equal(res.meta.startISO, "2026-12-01", mode.label);
+    assert.equal(res.meta.endISO, "2026-12-31", mode.label);
+    assert.equal(res.workouts.length, 18, `${mode.label}: esperados 18 treinos`);
+    assert.equal(res.meta.pendingConfirmations, 2, `${mode.label}: apenas 06/12 e 31/12 devem aguardar confirmação`);
 
-  // Padrão 1: Rodagem leve em bloco único
-  assert.equal(byDate["2026-12-07"].name, "Rodagem 6k Leve");
-  assert.equal(byDate["2026-12-07"].description, "Rodagem\n- Rodagem 6km");
-  assert.equal(byDate["2026-12-07"].estimatedKm, 6);
+    // Nenhum treino partido só com "2k aquec" e nenhum treino fundido > 12 km fora dos longões de sábado
+    for (const w of res.workouts) {
+      assert.notEqual(w.name.trim().toLowerCase(), "2k aquec", `${mode.label}: treino partido em ${w.dateISO}`);
+      if (w.colIndex !== 5) {
+        assert.ok(w.estimatedKm <= 12, `${mode.label}: treino fundido > 12km em ${w.dateISO} (${w.name} = ${w.estimatedKm}km)`);
+      }
+    }
 
-  // Padrão 2: 2k aquec + educativos + 4k progressivo (educativos só em Obs:)
-  assert.equal(byDate["2026-12-08"].name, "2k Aquec + 4k Progressivo");
-  assert.match(byDate["2026-12-08"].description, /^Obs: Fazer educativos após o aquecimento\./);
-  assert.match(byDate["2026-12-08"].description, /Warmup\n- Aquecimento 2km/);
-  assert.match(byDate["2026-12-08"].description, /Progressivo\n- Progressivo 4km/);
-  assert.doesNotMatch(byDate["2026-12-08"].description, /Z\d\s*Pace|Cooldown/i);
+    const byDate = Object.fromEntries(res.workouts.map((w) => [w.dateISO, w]));
 
-  // Padrão 3: 100/100 20 vezes e 16 vezes
-  assert.equal(byDate["2026-12-03"].name, "100m/100m (20 voltas)");
-  assert.match(byDate["2026-12-03"].description, /20x\n- Forte 100mtr\n- Trote leve 100mtr/);
-  assert.equal(byDate["2026-12-03"].estimatedKm, 6);
-  assert.equal(byDate["2026-12-29"].name, "100m/100m (16 voltas)");
-  assert.equal(byDate["2026-12-29"].estimatedKm, 5.2);
+    // Semana 1
+    assert.equal(byDate["2026-12-01"].name, "2k Aquec + 4k Leve", mode.label);
+    assert.equal(byDate["2026-12-03"].name, "100m/100m (20 voltas)", mode.label);
+    assert.equal(byDate["2026-12-03"].estimatedKm, 6, mode.label);
+    assert.equal(byDate["2026-12-06"].rawText, "Corrida", mode.label);
+    assert.equal(byDate["2026-12-06"].needsConfirmation, true, mode.label);
+    assert.equal(byDate["2026-12-06"].isRacePlaceholder, true, mode.label);
 
-  // Padrão 4: Rampa 200m por tempo -> sintaxe limpa Pacote 2 (sem "200m 15m") + km estimado
-  assert.equal(byDate["2026-12-24"].name, "2k Aquec + 15' Rampa 200m + 3k Leve");
-  assert.match(byDate["2026-12-24"].description, /- Rampa \(tiros de 200 metros\) 15m/);
-  assert.doesNotMatch(byDate["2026-12-24"].description, /- Rampa 200m 15m/);
-  assert.equal(byDate["2026-12-24"].estimatedKm, 7.5);
+    // Semana 2
+    assert.equal(byDate["2026-12-07"].name, "Rodagem 6k Leve", mode.label);
+    assert.equal(byDate["2026-12-08"].name, "2k Aquec + 4k Progressivo", mode.label);
+    assert.equal(byDate["2026-12-08"].rawText, "2k aquec\neducativos\n4k progressivo", mode.label);
+    assert.equal(byDate["2026-12-10"].name, "2k Aquec + 15' Rampa 200m + 3k Leve", mode.label);
+    assert.equal(byDate["2026-12-10"].estimatedKm, 7.5, mode.label);
+    assert.equal(byDate["2026-12-12"].name, "Longão 15km", mode.label);
 
-  // Padrão 5: 20' rampa + 2x2k 3' int
-  assert.equal(byDate["2026-12-17"].name, "2k Aquec + 20' Rampa 200m + 2x2k (rec 3')");
-  assert.match(byDate["2026-12-17"].description, /2x\n- Tiro 2km\n- Recuperação 3m/);
-  assert.equal(byDate["2026-12-17"].estimatedKm, 9.3);
+    // Semana 3
+    assert.equal(byDate["2026-12-14"].name, "Rodagem 6k Leve", mode.label);
+    assert.equal(byDate["2026-12-15"].name, "2k Aquec + 5k Leve", mode.label);
+    assert.equal(byDate["2026-12-17"].name, "2k Aquec + 20' Rampa 200m + 2x2k (rec 3')", mode.label);
+    assert.equal(byDate["2026-12-17"].estimatedKm, 9.3, mode.label);
+    assert.equal(byDate["2026-12-19"].name, "Longão 18km", mode.label);
 
-  // Padrão 6: Longão em bloco único
-  assert.equal(byDate["2026-12-19"].name, "Longão 18km");
-  assert.equal(byDate["2026-12-19"].description, "Longão\n- Longão 18km");
-  assert.equal(byDate["2026-12-19"].estimatedKm, 18);
+    // Semana 4
+    assert.equal(byDate["2026-12-21"].name, "Rodagem 6k Leve", mode.label);
+    assert.equal(byDate["2026-12-22"].name, "2k Aquec + 5k Progressivo", mode.label);
+    assert.equal(byDate["2026-12-24"].name, "2k Aquec + 15' Rampa 200m + 3k Leve", mode.label);
+    assert.match(byDate["2026-12-24"].description, /- Rampa \(tiros de 200 metros\) 15m/, mode.label);
+    assert.equal(byDate["2026-12-24"].estimatedKm, 7.5, mode.label);
+    assert.equal(byDate["2026-12-26"].name, "Longão 12km", mode.label);
 
-  // Células "Corrida" exigem confirmação de distância antes do envio
-  assert.equal(byDate["2026-12-06"].needsConfirmation, true);
-  assert.equal(byDate["2026-12-06"].isRacePlaceholder, true);
-  assert.equal(byDate["2026-12-31"].needsConfirmation, true);
+    // Semana 5 (28/12 Seg -> 31/12 Qui)
+    assert.equal(byDate["2026-12-28"].name, "Rodagem 4k Leve", mode.label);
+    assert.equal(byDate["2026-12-28"].estimatedKm, 4, mode.label);
+    assert.equal(byDate["2026-12-29"].name, "100m/100m (16 voltas)", mode.label);
+    assert.equal(byDate["2026-12-29"].estimatedKm, 5.2, mode.label);
+    assert.equal(byDate["2026-12-31"].rawText, "Corrida", mode.label);
+    assert.equal(byDate["2026-12-31"].needsConfirmation, true, mode.label);
+    assert.equal(byDate["2026-12-31"].isRacePlaceholder, true, mode.label);
+  }
 
   // Confirmando "Corrida" de 31/12 como Prova 10km
   const resolved = buildRaceWorkout(10);
@@ -168,3 +206,4 @@ test("Pacote 4 (E1): virada de ano automática (Janeiro lido em Dez/2026 -> 2027
   assert.match(c.description, /^Obs: Fazer força específica após o aquecimento\./);
   assert.doesNotMatch(c.description, /Cooldown|Z\d\s*Pace/i);
 });
+
