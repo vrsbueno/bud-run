@@ -1,6 +1,7 @@
 import { getNowBRT, formatDM, formatDMY, getWeekBoundsMonSun, addDaysISO } from "/lib/brtDate.js";
 import { evaluateReadiness, normalizeAlcoholCategory, formatAlcoholLabel } from "/lib/readinessEngine.js";
 import { computeShoeAccumulatedKm } from "/lib/runningEngine.js";
+import { buildRaceWorkout, parsePdfTextItemsToPlan } from "/lib/pdfPlanParser.js";
 import { bindChartTooltips, buildBarChartHTML, buildLineChartHTML } from "/lib/charts.js?v=2";
 
 const KEYS = {
@@ -1269,6 +1270,317 @@ function openCheckinModal() {
   document.getElementById("checkinModal").classList.add("open");
 }
 
+// --- IMPORTADOR PDF #Correr#Viver (LAZY-LOAD pdf.js + TELA DE CONFERÊNCIA OBRIGATÓRIA) ---
+let pdfjsLibPromise = null;
+async function loadPdfJsLazy() {
+  if (!pdfjsLibPromise) {
+    pdfjsLibPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs").then((lib) => {
+      if (lib.GlobalWorkerOptions) {
+        lib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs";
+      }
+      return lib;
+    });
+  }
+  return pdfjsLibPromise;
+}
+
+async function extractTextItemsFromPdfFile(file) {
+  const pdfjsLib = await loadPdfJsLazy();
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+  const page = await pdf.getPage(1);
+  const content = await page.getTextContent();
+  return (content.items || [])
+    .filter((it) => it && typeof it.str === "string" && it.str.trim())
+    .map((it) => ({
+      str: it.str,
+      x: Number(it.transform?.[4] ?? 0),
+      y: Number(it.transform?.[5] ?? 0),
+      width: Number(it.width ?? 0),
+      height: Number(it.height ?? 0)
+    }));
+}
+
+let pdfImportState = {
+  meta: null,
+  rows: [],
+  editingIdx: null,
+  submitting: false
+};
+
+function renderPdfImportModal() {
+  const bodyEl = document.getElementById("pdfImportModalBody");
+  if (!bodyEl) return;
+  const { meta, rows, editingIdx, submitting } = pdfImportState;
+  const selectedRows = rows.filter((r) => r.selected);
+  const blockingRows = selectedRows.filter((r) => r.needsConfirmation);
+
+  const summaryHtml = `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.65);border:1px solid var(--border);">
+      <div style="font-size:12px;color:#e2e8f0;">
+        <strong>${esc(meta?.monthName || "Planilha")} ${esc(meta?.year || "")}</strong>
+        • Período: <strong>${esc(meta?.startBR || "-")} a ${esc(meta?.endBR || "-")}</strong>
+        • ${rows.length} treinos lidos (${selectedRows.length} selecionados)
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${blockingRows.length > 0
+          ? `<span class="tag-chip warn">⚠️ ${blockingRows.length} prova(s) aguardando distância</span>`
+          : `<span class="tag-chip green">✅ Pronto para envio</span>`}
+      </div>
+    </div>
+  `;
+
+  const tableRowsHtml = rows.map((r, idx) => {
+    const statusChip = r.needsConfirmation
+      ? `<span class="tag-chip warn">⚠️ Confirmar</span>`
+      : (r.syncAction === "update"
+          ? `<span class="tag-chip" style="color:var(--gold);border-color:rgba(251,191,36,0.45);">🔄 Atualiza existente</span>`
+          : `<span class="tag-chip green">✨ Novo</span>`);
+
+    const blocksHtml = (r.blocks || []).map((b) => `<span class="pdf-block-pill">${esc(b)}</span>`).join("");
+    const kmTxt = r.estimatedKm > 0 ? `${fmtDec(r.estimatedKm)} km` : "-";
+
+    const racePromptHtml = r.isRacePlaceholder && r.needsConfirmation
+      ? `<div class="pdf-inline-race">
+           <span style="font-size:10.5px;color:var(--warning);font-weight:700;">Distância da prova (km):</span>
+           <input type="number" step="0.1" min="1" max="50" id="raceKmInput_${idx}" placeholder="ex: 10">
+           <button type="button" class="btn-secondary pdf-apply-race-btn" data-idx="${idx}" style="padding:3px 8px;font-size:10.5px;">Aplicar</button>
+         </div>`
+      : "";
+
+    const warningsHtml = (r.warnings || []).length > 0
+      ? `<div style="font-size:10.5px;color:var(--warning);margin-top:4px;">${r.warnings.map((w) => `⚠️ ${esc(w)}`).join("<br>")}</div>`
+      : "";
+
+    const editBoxHtml = editingIdx === idx
+      ? `<div class="pdf-inline-edit-box">
+           <div style="margin-bottom:5px;">
+             <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:2px;">Título do treino</label>
+             <input type="text" id="pdfEditName_${idx}" value="${esc(r.name)}">
+           </div>
+           <div style="margin-bottom:6px;">
+             <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:2px;">Sintaxe Intervals.icu / Garmin</label>
+             <textarea rows="5" id="pdfEditDesc_${idx}">${esc(r.description)}</textarea>
+           </div>
+           <div style="display:flex;gap:6px;justify-content:flex-end;">
+             <button type="button" class="btn-secondary pdf-cancel-edit-btn" style="padding:3px 8px;font-size:10.5px;">Cancelar</button>
+             <button type="button" class="btn-primary pdf-save-edit-btn" data-idx="${idx}" style="padding:3px 10px;font-size:10.5px;">Salvar linha</button>
+           </div>
+         </div>`
+      : "";
+
+    return `
+      <tr class="${r.needsConfirmation ? "row-warn" : ""}">
+        <td style="width:28px;"><input type="checkbox" class="pdf-row-chk" data-idx="${idx}" ${r.selected ? "checked" : ""}></td>
+        <td style="white-space:nowrap;"><strong>${esc(r.dayShort)} ${esc(r.dateBR)}</strong></td>
+        <td style="color:#cbd5e1;white-space:pre-line;font-size:11px;min-width:130px;">${esc(r.rawText)}</td>
+        <td>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+            <strong style="color:#fff;">${esc(r.name)}</strong>
+            <div style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
+              <span style="font-size:10.5px;color:var(--accent);font-weight:700;">${esc(kmTxt)}</span>
+              <button type="button" class="edit-inline-btn pdf-open-edit-btn" data-idx="${idx}" title="Editar treino">✏️</button>
+            </div>
+          </div>
+          <div style="margin-top:4px;">${blocksHtml}</div>
+          ${racePromptHtml}
+          ${warningsHtml}
+          ${editBoxHtml}
+        </td>
+        <td style="white-space:nowrap;">
+          ${statusChip}
+          ${r.existingName ? `<div style="font-size:9.5px;color:var(--muted);margin-top:3px;">Atual: ${esc(r.existingName)}</div>` : ""}
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  bodyEl.innerHTML = `
+    ${summaryHtml}
+    <div class="table-wrap" style="max-height:52vh;overflow-y:auto;">
+      <table class="pdf-preview-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="pdfToggleAllChk" ${selectedRows.length === rows.length && rows.length > 0 ? "checked" : ""}></th>
+            <th>Data</th>
+            <th>Original no PDF</th>
+            <th>Como vai para o Garmin (Intervals.icu)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>${tableRowsHtml}</tbody>
+      </table>
+    </div>
+    <div id="pdfImportFeedback" style="font-size:11.5px;margin-top:8px;display:none;"></div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button type="button" class="btn-secondary" id="pdfCancelImportBtn">Cancelar</button>
+      <button type="button" class="btn-primary" id="pdfConfirmImportBtn" ${selectedRows.length === 0 || blockingRows.length > 0 || submitting ? "disabled" : ""}>
+        ${submitting ? "Enviando..." : `Enviar ${selectedRows.length} Treino(s) para Intervals.icu & Garmin`}
+      </button>
+    </div>
+  `;
+
+  document.getElementById("pdfCancelImportBtn").onclick = () => {
+    document.getElementById("pdfImportModal").classList.remove("open");
+  };
+  document.getElementById("pdfToggleAllChk")?.addEventListener("change", (e) => {
+    const checked = e.target.checked;
+    pdfImportState.rows.forEach((r) => { r.selected = checked; });
+    renderPdfImportModal();
+  });
+  bodyEl.querySelectorAll(".pdf-row-chk").forEach((chk) => {
+    chk.addEventListener("change", () => {
+      const idx = Number(chk.getAttribute("data-idx"));
+      pdfImportState.rows[idx].selected = chk.checked;
+      renderPdfImportModal();
+    });
+  });
+  bodyEl.querySelectorAll(".pdf-apply-race-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-idx"));
+      const val = document.getElementById(`raceKmInput_${idx}`)?.value;
+      const kmNum = Number(String(val || "").replace(",", "."));
+      if (!Number.isFinite(kmNum) || kmNum <= 0) return;
+      const built = buildRaceWorkout(kmNum);
+      Object.assign(pdfImportState.rows[idx], built);
+      renderPdfImportModal();
+    });
+  });
+  bodyEl.querySelectorAll(".pdf-open-edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-idx"));
+      pdfImportState.editingIdx = pdfImportState.editingIdx === idx ? null : idx;
+      renderPdfImportModal();
+    });
+  });
+  bodyEl.querySelectorAll(".pdf-cancel-edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pdfImportState.editingIdx = null;
+      renderPdfImportModal();
+    });
+  });
+  bodyEl.querySelectorAll(".pdf-save-edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-idx"));
+      const nextName = (document.getElementById(`pdfEditName_${idx}`)?.value || "").trim();
+      const nextDesc = (document.getElementById(`pdfEditDesc_${idx}`)?.value || "").trim();
+      if (nextName) pdfImportState.rows[idx].name = nextName;
+      if (nextDesc) pdfImportState.rows[idx].description = nextDesc;
+      pdfImportState.rows[idx].needsConfirmation = false;
+      pdfImportState.rows[idx].warnings = [];
+      pdfImportState.editingIdx = null;
+      renderPdfImportModal();
+    });
+  });
+
+  document.getElementById("pdfConfirmImportBtn")?.addEventListener("click", async () => {
+    const toSend = pdfImportState.rows
+      .filter((r) => r.selected && !r.needsConfirmation)
+      .map((r) => ({
+        dateISO: r.dateISO,
+        startTime: r.startTime,
+        name: r.name,
+        description: r.description
+      }));
+    if (toSend.length === 0) return;
+    pdfImportState.submitting = true;
+    renderPdfImportModal();
+    try {
+      const out = await postAuthorizedJson("/api/workouts-import", { mode: "import", workouts: toSend });
+      pdfImportState.submitting = false;
+      renderPdfImportModal();
+      const fb = document.getElementById("pdfImportFeedback");
+      if (out?.ok && out.json) {
+        const { created = 0, updated = 0, failed = 0 } = out.json;
+        if (fb) {
+          fb.style.display = "block";
+          fb.style.color = failed > 0 ? "var(--warning)" : "var(--accent)";
+          fb.textContent = `✅ Concluído: ${created} criado(s), ${updated} atualizado(s)${failed > 0 ? `, ${failed} falha(s)` : ""}. Os próximos 7 dias sincronizam automaticamente com o Garmin.`;
+        }
+        await loadDashboardData({ force: true });
+      } else if (fb) {
+        fb.style.display = "block";
+        fb.style.color = "var(--danger)";
+        fb.textContent = `Erro ao enviar: ${out?.json?.error || "falha na API"}`;
+      }
+    } catch (err) {
+      pdfImportState.submitting = false;
+      renderPdfImportModal();
+      const fb = document.getElementById("pdfImportFeedback");
+      if (fb) {
+        fb.style.display = "block";
+        fb.style.color = "var(--danger)";
+        fb.textContent = `Erro ao enviar: ${err.message}`;
+      }
+    }
+  });
+}
+
+async function handlePdfPlanFile(file) {
+  const statusEl = document.getElementById("pdfImportStatus");
+  if (!file) return;
+  if (statusEl) {
+    statusEl.style.display = "inline";
+    statusEl.style.color = "var(--primary)";
+    statusEl.textContent = "Lendo PDF...";
+  }
+  try {
+    const items = await extractTextItemsFromPdfFile(file);
+    const parsed = parsePdfTextItemsToPlan(items, {
+      referenceDateISO: appState.data?.todayISO || getNowBRT().todayISO
+    });
+    if (!parsed.ok || parsed.workouts.length === 0) {
+      if (statusEl) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = parsed.error || "Nenhum treino encontrado no PDF.";
+      }
+      return;
+    }
+
+    // Dry-run preview contra o calendário atual do Intervals.icu (somente leitura)
+    let previewMap = new Map();
+    try {
+      const pRes = await fetch("/api/workouts-import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "preview",
+          workouts: parsed.workouts.map((w) => ({ dateISO: w.dateISO, name: w.name }))
+        })
+      });
+      if (pRes.ok) {
+        const pJson = await pRes.json();
+        for (const it of pJson.items || []) previewMap.set(it.dateISO, it);
+      }
+    } catch {}
+
+    pdfImportState = {
+      meta: parsed.meta,
+      editingIdx: null,
+      submitting: false,
+      rows: parsed.workouts.map((w) => {
+        const prev = previewMap.get(w.dateISO);
+        return {
+          ...w,
+          selected: true,
+          syncAction: prev?.action || "create",
+          existingName: prev?.existingName || null
+        };
+      })
+    };
+
+    if (statusEl) statusEl.style.display = "none";
+    renderPdfImportModal();
+    document.getElementById("pdfImportModal").classList.add("open");
+  } catch (err) {
+    console.warn("Erro ao ler PDF:", err);
+    if (statusEl) {
+      statusEl.style.color = "var(--danger)";
+      statusEl.textContent = `Falha ao ler PDF: ${err.message || "arquivo inválido"}`;
+    }
+  }
+}
+
 // --- INICIALIZAÇÃO ---
 window.addEventListener("DOMContentLoaded", () => {
   let currentSection = "secHoje";
@@ -1366,6 +1678,36 @@ window.addEventListener("DOMContentLoaded", () => {
     document.body.classList.remove("sidebar-open");
   });
 
+  // Importador PDF na Planilha de Treinos (clique + drag-and-drop)
+  const pdfInput = document.getElementById("pdfPlanFileInput");
+  const pdfDropZone = document.getElementById("pdfDropZone");
+  document.getElementById("importPdfBtn")?.addEventListener("click", () => {
+    if (pdfInput) {
+      pdfInput.value = "";
+      pdfInput.click();
+    }
+  });
+  pdfInput?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (f) handlePdfPlanFile(f);
+  });
+  if (pdfDropZone) {
+    pdfDropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      pdfDropZone.classList.add("drag-over");
+    });
+    pdfDropZone.addEventListener("dragleave", () => pdfDropZone.classList.remove("drag-over"));
+    pdfDropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      pdfDropZone.classList.remove("drag-over");
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handlePdfPlanFile(f);
+    });
+  }
+  document.getElementById("closePdfImportBtn")?.addEventListener("click", () => {
+    document.getElementById("pdfImportModal").classList.remove("open");
+  });
+
   // Modais e botões de topo
   document.getElementById("openCheckinBtn").addEventListener("click", openCheckinModal);
   document.getElementById("openCheckinFromSecBtn")?.addEventListener("click", openCheckinModal);
@@ -1408,6 +1750,7 @@ window.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") {
       document.getElementById("checkinModal").classList.remove("open");
       document.getElementById("actionModal")?.classList.remove("open");
+      document.getElementById("pdfImportModal")?.classList.remove("open");
       document.getElementById("pinModal")?.classList.remove("open");
       pendingPinAction = null;
       document.body.classList.remove("sidebar-open");

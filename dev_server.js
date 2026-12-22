@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import handler from "./api/data.js";
 import checkinsHandler from "./api/checkins.js";
+import workoutsImportHandler from "./api/workouts-import.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,8 +46,10 @@ const server = http.createServer(async (req, res) => {
 
   const pathname = new URL(req.url, "http://localhost").pathname;
 
-  if (pathname === "/api/data" || pathname === "/api/checkins") {
-    const activeHandler = pathname === "/api/checkins" ? checkinsHandler : handler;
+  if (pathname === "/api/data" || pathname === "/api/checkins" || pathname === "/api/workouts-import") {
+    const activeHandler = pathname === "/api/checkins"
+      ? checkinsHandler
+      : (pathname === "/api/workouts-import" ? workoutsImportHandler : handler);
     const vercelRes = {
       statusCode: 200,
       headers: {},
