@@ -22,8 +22,10 @@ import {
   normalizeAndEnrichRuns
 } from "../lib/runningEngine.js";
 import {
+  fetchCheckins,
   fetchPersonalRecords,
   fetchScannedRunIds,
+  fetchShoeOverrides,
   isSupabaseConfigured,
   markRunsScanned,
   upsertPersonalRecord
@@ -43,18 +45,7 @@ async function fetchEndpoint(url, authHeader) {
 }
 
 export default async function handler(req, res) {
-  const requiredPin = process.env.DASHBOARD_ACCESS_PIN;
-  if (requiredPin) {
-    const providedPin = req.headers["x-bud-pin"] || "";
-    if (providedPin !== requiredPin) {
-      return res.status(401).json({
-        success: false,
-        requiresPin: true,
-        error: "PIN de acesso necessário"
-      });
-    }
-  }
-
+  // Leitura livre sem PIN (PIN exigido apenas nas rotas de gravação POST)
   const ATHLETE_ID = process.env.INTERVALS_ATHLETE_ID || ATHLETE_CONFIG.profile.athleteId;
   const API_KEY = process.env.INTERVALS_API_KEY;
   if (!API_KEY) {
@@ -75,14 +66,21 @@ export default async function handler(req, res) {
 
   try {
     const base = `https://intervals.icu/api/v1/athlete/${ATHLETE_ID}`;
-    const [wellRes, actRes, evRes, gearRes, dbPrRes, scannedRes] = await Promise.all([
+    const [wellRes, actRes, evRes, gearRes, dbPrRes, scannedRes, chkRes, shoeOvRes] = await Promise.all([
       fetchEndpoint(`${base}/wellness?oldest=${wellnessOldest}&newest=${todayStr}`, AUTH_HEADER),
       fetchEndpoint(`${base}/activities?oldest=2026-05-01&newest=${todayStr}`, AUTH_HEADER),
       fetchEndpoint(`${base}/events?oldest=${eventsOldest}&newest=${eventsNewest}`, AUTH_HEADER),
       fetchEndpoint(`${base}/gear`, AUTH_HEADER),
       fetchPersonalRecords(ATHLETE_ID),
-      fetchScannedRunIds(ATHLETE_ID)
+      fetchScannedRunIds(ATHLETE_ID),
+      fetchCheckins(ATHLETE_ID),
+      fetchShoeOverrides(ATHLETE_ID)
     ]);
+
+    const remoteCheckins = Array.isArray(chkRes?.items) ? chkRes.items : [];
+    const shoeOverridesMap = shoeOvRes?.map && typeof shoeOvRes.map === "object" ? shoeOvRes.map : {};
+    const checkinToday = remoteCheckins.find((c) => c.dateISO === todayStr) || null;
+    const checkinYesterday = remoteCheckins.find((c) => c.dateISO === addDaysISO(todayStr, -1)) || null;
 
     const syncMeta = {
       syncedAtBRT: `${formatDM(todayStr)} às ${brt.timeHHMM} (BRT)`,
@@ -241,10 +239,11 @@ export default async function handler(req, res) {
     const nextWorkout = parseWorkoutObj(nextEv);
     const tomorrowWorkout = parseWorkoutObj(tomorrowEv);
 
-    // Tênis & desgaste acumulado (base Strava 13/12/2026 + treinos automáticos via rodízio)
+    // Tênis & desgaste acumulado (base Strava 13/12/2026 + treinos automáticos + overrides do Supabase)
     const shoeCatalogWithWear = computeShoeAccumulatedKm({
       shoes: ATHLETE_CONFIG.shoes,
       runs: enrichedRuns,
+      overridesMap: shoeOverridesMap,
       snapshotDateISO: ATHLETE_CONFIG.shoeSnapshotDateISO
     });
     const shoeMileageMap = {};
@@ -262,7 +261,7 @@ export default async function handler(req, res) {
       ? { shoe: todayShoeItem.shoe, reason: todayShoeItem.reason }
       : null;
 
-    // Motor de Prontidão Explicável (P0.2)
+    // Motor de Prontidão Explicável (P0.2 + check-ins do Supabase já no servidor)
     const readiness = evaluateReadiness({
       todayISO: todayStr,
       wellnessArr,
@@ -270,6 +269,8 @@ export default async function handler(req, res) {
       volumeAlerts: progression.alerts,
       todayWorkout,
       tomorrowWorkout,
+      checkinToday,
+      checkinYesterday,
       profileRhrFallback: ATHLETE_CONFIG.profile.restingHrProfileBpm
     });
 
@@ -344,7 +345,7 @@ export default async function handler(req, res) {
           elevation: `${r.elevationM} m`,
           surface: r.surface,
           defaultShoe: r.defaultShoe || r.shoeName,
-          shoeName: r.defaultShoe || r.shoeName,
+          shoeName: shoeOverridesMap[String(r.id)] || r.defaultShoe || r.shoeName,
           avgHR: r.avgHRLabel,
           weekGroup,
           weekGroupShort
@@ -355,7 +356,8 @@ export default async function handler(req, res) {
       .filter((r) => !String(r.id).startsWith("hist-"))
       .map((r) => ({ id: r.id, date: r.date, distKm: r.distKm, defaultShoe: r.defaultShoe || r.shoeName }));
 
-    res.setHeader("Cache-Control", "s-maxage=180, stale-while-revalidate=300");
+    const isFreshReq = Boolean(req.url && /[?&](t|fresh)=/i.test(req.url));
+    res.setHeader("Cache-Control", isFreshReq ? "no-store" : "s-maxage=180, stale-while-revalidate=300");
     res.setHeader("Content-Type", "application/json");
 
     // Recordes pessoais: escaneia automaticamente streams apenas de corridas novas (> 14/12/2026) ainda não verificadas
@@ -482,6 +484,12 @@ export default async function handler(req, res) {
       updatedAt: brt.timeHHMM,
       date: brt.dateLongPT,
       todayISO: todayStr,
+      writePinRequired: Boolean(process.env.DASHBOARD_ACCESS_PIN),
+      remoteSync: {
+        configured: isSupabaseConfigured(),
+        checkins: remoteCheckins,
+        shoeOverrides: shoeOverridesMap
+      },
       athlete: ATHLETE_CONFIG.profile,
       athleteConfig: {
         configUpdatedAt: ATHLETE_CONFIG.configUpdatedAt,

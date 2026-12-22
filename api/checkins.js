@@ -22,10 +22,10 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   const requiredPin = process.env.DASHBOARD_ACCESS_PIN;
-  if (requiredPin) {
+  if (req.method === "POST" && requiredPin) {
     const providedPin = req.headers["x-bud-pin"] || "";
     if (providedPin !== requiredPin) {
-      return res.status(401).json({ success: false, requiresPin: true, error: "PIN necessário" });
+      return res.status(401).json({ success: false, requiresPin: true, error: "PIN necessário para gravar alterações" });
     }
   }
 

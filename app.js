@@ -919,6 +919,18 @@ function applyDashboardData(data, { fromCache = false } = {}) {
   appState.data = data;
   document.body.dataset.hasCache = "1";
 
+  // Sincroniza check-ins e trocas de tênis vindos no payload único de /api/data (sem 2ª requisição)
+  if (!fromCache && data.remoteSync?.configured) {
+    if (Array.isArray(data.remoteSync.checkins)) {
+      const mergedCheckins = mergeCheckinLists(readLS(KEYS.checkins, []), data.remoteSync.checkins);
+      writeLS(KEYS.checkins, mergedCheckins);
+    }
+    if (data.remoteSync.shoeOverrides && typeof data.remoteSync.shoeOverrides === "object") {
+      const mergedOverrides = { ...readLS(KEYS.shoeOverrides, {}), ...data.remoteSync.shoeOverrides };
+      writeLS(KEYS.shoeOverrides, mergedOverrides);
+    }
+  }
+
   const syncText = document.getElementById("syncText");
   const syncStatus = document.getElementById("syncStatus");
   if (fromCache) {
@@ -958,18 +970,55 @@ function mergeCheckinLists(localArr = [], remoteArr = []) {
   return Array.from(byDate.values()).sort((a, b) => String(a.dateISO).localeCompare(String(b.dateISO)));
 }
 
+let pendingPinAction = null;
+
+function openWritePinModal(errMsg = "") {
+  const modal = document.getElementById("pinModal");
+  const input = document.getElementById("pinInput");
+  const errEl = document.getElementById("pinErrorMsg");
+  if (!modal) return;
+  if (errEl) {
+    errEl.textContent = errMsg || "";
+    errEl.style.display = errMsg ? "block" : "none";
+  }
+  if (input) input.value = "";
+  modal.classList.add("open");
+  setTimeout(() => input?.focus(), 40);
+}
+
+async function postAuthorizedJson(url, payload, { retryAfterPin = true } = {}) {
+  const pin = readLS(KEYS.pin, "");
+  const headers = { "Content-Type": "application/json" };
+  if (pin) headers["x-bud-pin"] = pin;
+  const res = await fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload)
+  });
+  if (res.status === 401 && retryAfterPin) {
+    return new Promise((resolve) => {
+      pendingPinAction = async () => {
+        const nextRes = await postAuthorizedJson(url, payload, { retryAfterPin: false });
+        if (nextRes?.status === 401) {
+          openWritePinModal("PIN incorreto. Tente novamente.");
+          return false;
+        }
+        resolve(nextRes);
+        return true;
+      };
+      openWritePinModal(pin ? "PIN incorreto. Informe o PIN correto para gravar:" : "");
+    });
+  }
+  let json = null;
+  try { json = await res.json(); } catch {}
+  return { ok: res.ok, status: res.status, json };
+}
+
 async function postRemoteSync(payload) {
   try {
-    const pin = readLS(KEYS.pin, "");
-    const headers = { "Content-Type": "application/json" };
-    if (pin) headers["x-bud-pin"] = pin;
-    const res = await fetch("/api/checkins", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
+    const out = await postAuthorizedJson("/api/checkins", payload);
+    if (!out?.ok || !out.json) return null;
+    const json = out.json;
     if (json?.configured && Array.isArray(json.checkins)) {
       const merged = mergeCheckinLists(readLS(KEYS.checkins, []), json.checkins);
       writeLS(KEYS.checkins, merged);
@@ -977,48 +1026,20 @@ async function postRemoteSync(payload) {
     if (json?.configured && json.shoeOverrides) {
       writeLS(KEYS.shoeOverrides, { ...readLS(KEYS.shoeOverrides, {}), ...json.shoeOverrides });
     }
+    if (appState.data) {
+      writeLS(KEYS.apiCache, {
+        ...appState.data,
+        remoteSync: {
+          configured: Boolean(json?.configured),
+          checkins: readLS(KEYS.checkins, []),
+          shoeOverrides: readLS(KEYS.shoeOverrides, {})
+        }
+      });
+    }
     return json;
   } catch (err) {
     console.warn("Falha ao sincronizar com Supabase:", err);
     return null;
-  }
-}
-
-async function syncRemoteCheckins() {
-  try {
-    const pin = readLS(KEYS.pin, "");
-    const res = await fetch(`/api/checkins?t=${Date.now()}`, {
-      headers: pin ? { "x-bud-pin": pin } : {}
-    });
-    if (!res.ok) return;
-    const json = await res.json();
-    if (!json?.success || !json.configured) return;
-
-    const localCheckins = readLS(KEYS.checkins, []);
-    const remoteCheckins = json.checkins || [];
-    const remoteDates = new Set(remoteCheckins.map((c) => c.dateISO));
-    const localOnly = localCheckins.filter((c) => c?.dateISO && !remoteDates.has(c.dateISO));
-
-    const mergedCheckins = mergeCheckinLists(localCheckins, remoteCheckins);
-    writeLS(KEYS.checkins, mergedCheckins);
-
-    const localOverrides = readLS(KEYS.shoeOverrides, {});
-    const mergedOverrides = { ...localOverrides, ...(json.shoeOverrides || {}) };
-    writeLS(KEYS.shoeOverrides, mergedOverrides);
-
-    if (localOnly.length > 0) {
-      await postRemoteSync({ checkins: localOnly });
-    }
-
-    if (appState.data) {
-      renderExecutiveTop(appState.data);
-      renderChartsPanel(appState.data);
-      renderRunningSection(appState.data);
-      renderShoesSection(appState.data);
-      renderHealthSection(appState.data);
-    }
-  } catch (err) {
-    console.warn("Erro ao carregar check-ins do Supabase:", err);
   }
 }
 
@@ -1035,19 +1056,13 @@ async function loadDashboardData({ force = false } = {}) {
   }
 
   try {
-    const pin = readLS(KEYS.pin, "");
     const url = force ? `/api/data?t=${Date.now()}` : "/api/data";
-    const res = await fetch(url, { headers: pin ? { "x-bud-pin": pin } : {} });
-    if (res.status === 401) {
-      document.getElementById("pinModal").classList.add("open");
-      return;
-    }
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !data.success) throw new Error(data?.error || "Falha na API");
     writeLS(KEYS.apiCache, data);
     applyDashboardData(data, { fromCache: false });
-    syncRemoteCheckins();
   } catch (err) {
     console.warn("Erro ao sincronizar:", err);
     document.getElementById("syncStatus").classList.add("is-stale");
@@ -1343,17 +1358,36 @@ window.addEventListener("DOMContentLoaded", () => {
     if (appState.data) renderGymSection(appState.data);
     navigateTo("secMusculacao");
   });
-  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "plan"));
+  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "activities"));
   document.getElementById("refreshBtn").addEventListener("click", () => loadDashboardData({ force: true }));
-  document.getElementById("submitPinBtn").addEventListener("click", () => {
-    writeLS(KEYS.pin, document.getElementById("pinInput").value);
+  document.getElementById("closePinBtn")?.addEventListener("click", () => {
+    pendingPinAction = null;
     document.getElementById("pinModal").classList.remove("open");
-    loadDashboardData({ force: true });
+  });
+  document.getElementById("submitPinBtn").addEventListener("click", async () => {
+    const val = (document.getElementById("pinInput").value || "").trim();
+    if (!val) return;
+    writeLS(KEYS.pin, val);
+    if (pendingPinAction) {
+      const action = pendingPinAction;
+      const ok = await action();
+      if (ok) {
+        pendingPinAction = null;
+        document.getElementById("pinModal").classList.remove("open");
+      }
+      return;
+    }
+    document.getElementById("pinModal").classList.remove("open");
+  });
+  document.getElementById("pinInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("submitPinBtn")?.click();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       document.getElementById("checkinModal").classList.remove("open");
       document.getElementById("actionModal")?.classList.remove("open");
+      document.getElementById("pinModal")?.classList.remove("open");
+      pendingPinAction = null;
       document.body.classList.remove("sidebar-open");
     }
   });

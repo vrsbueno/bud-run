@@ -356,7 +356,7 @@
     </main>
 
     <footer class="footer" id="footerText">
-      BUD Run • Compilado em 20/12/2026 às 18:50 (BRT) • sa-east-1 • Via Intervals.icu API
+      BUD Run • Compilado em 21/12/2026 às 23:20 (BRT) • sa-east-1 • Via Intervals.icu API
     </footer>
   </div>
 
@@ -382,22 +382,24 @@
     </div>
   </div>
 
-  <!-- MODAL PIN DE PRIVACIDADE (SE CONFIGURADO NO SERVIDOR) -->
+  <!-- MODAL PIN DE GRAVAÇÃO (SE CONFIGURADO NO SERVIDOR) -->
   <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
     <div class="modal-box" style="max-width: 380px;">
       <div class="modal-head">
-        <div class="modal-title" id="pinModalTitle">🔐 Acesso Privado BUD Run</div>
+        <div class="modal-title" id="pinModalTitle">🔐 PIN de Gravação BUD Run</div>
+        <button type="button" class="modal-close" id="closePinBtn" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Este painel protege dados pessoais de saúde. Informe o PIN configurado na Vercel:</p>
-        <div class="form-field" style="margin-bottom:12px;">
-          <input type="password" id="pinInput" placeholder="PIN de acesso" autocomplete="current-password">
+        <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Informe o PIN para salvar alterações (fica salvo neste navegador após digitar 1 vez):</p>
+        <div class="form-field" style="margin-bottom:8px;">
+          <input type="password" id="pinInput" placeholder="PIN de gravação" autocomplete="current-password">
         </div>
-        <button type="button" class="btn-primary" id="submitPinBtn" style="width:100%;">Entrar</button>
+        <div id="pinErrorMsg" style="display:none; color:var(--danger); font-size:11px; margin-bottom:8px;"></div>
+        <button type="button" class="btn-primary" id="submitPinBtn" style="width:100%;">Confirmar e Salvar</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=25"></script>
+  <script type="module" src="/app.js?v=26"></script>
 </body>
 </html>
