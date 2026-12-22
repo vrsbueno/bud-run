@@ -295,3 +295,109 @@ test("RPs automáticos: extrai melhores segmentos de streams e sobrescreve quand
   assert.equal(prHalf?.isTarget, undefined);
   assert.equal(prHalf?.primary?.time, "1:57:30");
 });
+
+test("Premissas fixas travadas e soma das refeições igual ao cabeçalho em todos os dias", () => {
+  const assertMealSumMatchesTarget = (proto, label) => {
+    const t = proto.targets;
+    const sumP = proto.meals.reduce((s, m) => s + m.proteinG, 0);
+    const sumC = proto.meals.reduce((s, m) => s + m.carbsG, 0);
+    const sumG = proto.meals.reduce((s, m) => s + m.fatG, 0);
+    const sumK = proto.meals.reduce((s, m) => s + m.kcal, 0);
+    assert.equal(sumP, t.proteinG, `${label}: soma P (${sumP}) != ${t.proteinG}`);
+    assert.equal(sumC, t.carbsG, `${label}: soma C (${sumC}) != ${t.carbsG}`);
+    assert.equal(sumG, t.fatG, `${label}: soma G (${sumG}) != ${t.fatG}`);
+    assert.equal(sumK, t.rawKcal, `${label}: soma kcal (${sumK}) != ${t.rawKcal}`);
+
+    for (const m of proto.meals) {
+      assert.equal(4 * m.proteinG + 4 * m.carbsG + 9 * m.fatG, m.kcal, `${label} / ${m.title}: kcal != 4P+4C+9G`);
+      const match = (m.macros || "").match(/^([\d.]+)\s*kcal\s*\|\s*(\d+)g\s*P\s*•\s*(\d+)g\s*C\s*•\s*(\d+)g\s*G$/);
+      assert.ok(match, `${label} / ${m.title}: formato inválido em macros "${m.macros}"`);
+      assert.equal(parseInt(match[1].replace(/\./g, ""), 10), m.kcal, `${label} / ${m.title}: kcal exibido diverge`);
+      assert.equal(parseInt(match[2], 10), m.proteinG, `${label} / ${m.title}: P exibida diverge`);
+      assert.equal(parseInt(match[3], 10), m.carbsG, `${label} / ${m.title}: C exibido diverge`);
+      assert.equal(parseInt(match[4], 10), m.fatG, `${label} / ${m.title}: G exibida diverge`);
+    }
+  };
+
+  // Metas fixas (Seg/Ter/Qui, Qua, Dom) + escala proporcional de Sex/Sáb por distância do longão
+  const weekCases = [
+    { todayISO: "2026-12-20", events: ATHLETE_CONFIG.december2026Fallback, friKcal: 2550, friC: 320, pasta: /90g macarrão cru/, esfiha: /2 esfihas abertas/, satKcal: 2535, satC: 305, intraC: 23 },
+    { todayISO: "2026-12-12", events: ATHLETE_CONFIG.december2026Fallback, friKcal: 2755, friC: 360, pasta: /100g macarrão cru/, esfiha: /4 esfihas abertas/, satKcal: 2715, satC: 350, intraC: 56 },
+    { todayISO: "2026-12-13", events: ATHLETE_CONFIG.december2026Fallback, friKcal: 2855, friC: 385, pasta: /120g macarrão cru/, esfiha: /4 esfihas abertas/, satKcal: 2855, satC: 385, intraC: 81 },
+    {
+      todayISO: "2027-01-10",
+      events: [{ name: "Longão 20km", start_date_local: "2027-01-16T06:15:00", type: "Run", distance: 20000, moving_time: 7200 }],
+      friKcal: 3000, friC: 410, pasta: /140g macarrão cru/, esfiha: /6 esfihas abertas/, satKcal: 2855, satC: 385, intraC: 81
+    }
+  ];
+
+  for (const wc of weekCases) {
+    const proto = buildSynchronizedProtocols({ todayISO: wc.todayISO, eventsData: wc.events });
+    assert.equal(proto.presets.double.targets.rawKcal, 2425);
+    assert.equal(proto.presets.double.targets.carbsG, 300);
+    assert.equal(proto.presets.wednesday.targets.rawKcal, 2065);
+    assert.equal(proto.presets.wednesday.targets.carbsG, 210);
+    assert.equal(proto.presets.friday.targets.rawKcal, wc.friKcal, `${wc.todayISO}: Sex kcal`);
+    assert.equal(proto.presets.friday.targets.carbsG, wc.friC, `${wc.todayISO}: Sex C`);
+    assert.match(proto.presets.friday.meals[3].detail, wc.pasta);
+    assert.match(proto.presets.friday.meals[3].detail, wc.esfiha);
+    assert.equal(proto.presets.saturday.targets.rawKcal, wc.satKcal, `${wc.todayISO}: Sáb kcal`);
+    assert.equal(proto.presets.saturday.targets.carbsG, wc.satC, `${wc.todayISO}: Sáb C`);
+    assert.equal(proto.presets.saturday.meals[1].carbsG, wc.intraC, `${wc.todayISO}: Sáb intra C`);
+    assert.equal(proto.presets.sunday.targets.rawKcal, 1925);
+    assert.equal(proto.presets.sunday.targets.carbsG, 175);
+    assert.equal(ATHLETE_CONFIG.nutrition.dayTemplates.sunday_ceiling.kcal, 2255);
+
+    // Novos horários oficiais
+    assert.deepEqual(proto.presets.double.meals.slice(0, 3).map((m) => m.time), ["07h15", "12h00", "17h00"]);
+    assert.deepEqual(proto.presets.wednesday.meals.slice(0, 3).map((m) => m.time), ["07h15", "12h00", "17h00"]);
+    assert.deepEqual(proto.presets.friday.meals.slice(0, 3).map((m) => m.time), ["07h15", "12h00", "17h00"]);
+    assert.deepEqual(proto.presets.saturday.meals.map((m) => m.time), ["06h15", "07h45", "12h00", "17h00", "20h30"]);
+    assert.deepEqual(proto.presets.sunday.meals.map((m) => m.time), ["08h30", "12h30", "17h00", "20h00"]);
+
+    for (const [k, p] of Object.entries(proto.presets)) {
+      assertMealSumMatchesTarget(p, `${wc.todayISO}:${k}`);
+    }
+
+    // Premissas fixas
+    const bDouble = proto.presets.double.meals[0];
+    const bWed = proto.presets.wednesday.meals[0];
+    const bFri = proto.presets.friday.meals[0];
+    assert.match(bDouble.detail, /50g cuscuz \(seco\)/);
+    assert.equal(bDouble.detail, bWed.detail);
+    assert.equal(bDouble.detail, bFri.detail);
+    assert.match(proto.presets.double.meals[1].detail, /210g arroz/);
+    assert.match(proto.presets.friday.meals[1].detail, /210g arroz/);
+
+    // Doce de leite / geleia sempre 15g (nunca 20g, 25g, 30g, 35g, 40g ou 45g)
+    for (const [k, p] of Object.entries(proto.presets)) {
+      for (const m of p.meals) {
+        assert.doesNotMatch(m.detail, /(20|25|30|35|40|45)g\s+(?:Doce de Leite|geleia)/i, `${wc.todayISO}:${k} / ${m.title} alterou doce de leite/geleia`);
+      }
+    }
+
+    // Bananinha somente intra-treino; Magic Toast ausente na quarta
+    for (const k of ["wednesday", "friday", "sunday"]) {
+      for (const m of proto.presets[k].meals) {
+        assert.doesNotMatch(m.detail, /bananinha/i, `${wc.todayISO}:${k} não deve ter bananinha fora do intra-treino`);
+      }
+    }
+    for (const m of proto.presets.wednesday.meals) {
+      assert.doesNotMatch(m.detail, /Magic Toast/i, `${wc.todayISO}:wednesday não deve ter Magic Toast`);
+    }
+  }
+
+  // Véspera de prova / dias de prova (10k e 21.1k)
+  const raceEve = buildSynchronizedProtocols({ todayISO: "2027-04-03", eventsData: [] });
+  assert.equal(raceEve.presets.saturday.targets.rawKcal, 2625);
+  assert.deepEqual(raceEve.presets.saturday.meals.slice(0, 3).map((m) => m.time), ["07h15", "12h00", "17h00"]);
+  assertMealSumMatchesTarget(raceEve.presets.saturday, "raceEve");
+
+  const race10k = buildSynchronizedProtocols({ todayISO: "2026-12-31", eventsData: ATHLETE_CONFIG.december2026Fallback });
+  assert.equal(race10k.today.targets.rawKcal, 2630);
+  assertMealSumMatchesTarget(race10k.today, "race10k");
+
+  const raceHalf = buildSynchronizedProtocols({ todayISO: "2027-04-04", eventsData: [] });
+  assert.equal(raceHalf.today.targets.rawKcal, 2630);
+  assertMealSumMatchesTarget(raceHalf.today, "raceHalf");
+});

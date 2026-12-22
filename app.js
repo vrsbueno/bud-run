@@ -686,6 +686,13 @@ function renderRunningSection(data) {
   const planWeeks = data.trainingPlanWeeks || [];
   const planEl = document.getElementById("trainingPlanContent");
   if (planEl) {
+    const todayISO = data.todayISO || getNowBRT().todayISO;
+    const allWorkouts = planWeeks.flatMap((wk) => wk.workouts || []);
+    const highlightWorkout = allWorkouts.find((wo) => wo.dateISO === todayISO)
+      || allWorkouts.find((wo) => wo.dateISO > todayISO)
+      || null;
+    const highlightIsToday = Boolean(highlightWorkout && highlightWorkout.dateISO === todayISO);
+
     planEl.innerHTML = planWeeks.length === 0
       ? `<div class="empty-state"><strong>Sem treinos planejados</strong>Nenhum treino futuro encontrado no calendário do Intervals.icu.</div>`
       : planWeeks.map((wk) => `
@@ -701,10 +708,18 @@ function renderRunningSection(data) {
                   <tbody>
                     ${wk.workouts.map((wo) => {
                       const zTip = getWorkoutPaceZoneAdvice(wo.name, zones, "green") || "-";
+                      const isHighlighted = highlightWorkout && wo.dateISO === highlightWorkout.dateISO && wo.name === highlightWorkout.name;
+                      const isPast = Boolean(wo.dateISO && wo.dateISO < todayISO);
+                      const rowClass = isHighlighted
+                        ? (highlightIsToday ? "plan-row-today" : "plan-row-next")
+                        : (isPast ? "plan-row-past" : "");
+                      const badgeHtml = isHighlighted
+                        ? `<span class="plan-status-badge ${highlightIsToday ? "is-today" : "is-next"}">${highlightIsToday ? "Hoje" : "Próximo"}</span>`
+                        : "";
                       return `
-                        <tr>
-                          <td><strong>${esc(wo.dayShort)}</strong> • ${esc(wo.dateBR)}</td>
-                          <td><strong>${esc(wo.name)}</strong>${wo.description ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(wo.description)}</div>` : ""}</td>
+                        <tr class="${rowClass}">
+                          <td style="white-space:nowrap;"><strong>${esc(wo.dayShort)}</strong> • ${esc(wo.dateBR)}</td>
+                          <td><div class="plan-workout-head"><strong>${esc(wo.name)}</strong>${badgeHtml}</div>${wo.description ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(wo.description)}</div>` : ""}</td>
                           <td style="white-space:nowrap;">${wo.distKm > 0 ? `${fmtDec(wo.distKm)} km` : "-"}</td>
                           <td style="font-size:11.5px;color:var(--primary);">${esc(zTip)}</td>
                         </tr>
@@ -888,7 +903,7 @@ function renderHealthSection(data) {
             <tr><td><strong>Musculação (A-B-C-A-B)</strong></td><td>Seg/Qui (Série A), Ter/Sex (Série B — abdômen na sexta só sem longão no sábado) e Qua (Série C Pernas, sem corrida).</td></tr>
             <tr><td><strong>Corrida &amp; Proteção</strong></td><td>Esteira nos dias úteis com inclinação 0,5%–1,0% e rodízio de 7 tênis sem repetição na semana (foco em patela e tíbia).</td></tr>
             <tr><td><strong>Proteína &amp; Leite</strong></td><td>160 g/dia fixos (140g frango no almoço + 120g coxão mole no jantar + 30g Whey à noite) e 600 ml de leite semidesnatado nos dias úteis.</td></tr>
-            <tr><td><strong>Carboidrato &amp; Gordura</strong></td><td>Déficit leve nos dias úteis (~2.305 kcal), carb-loading leve na sexta pré-longão (~2.755–3.000 kcal) e teto de 2.255 kcal no domingo.</td></tr>
+            <tr><td><strong>Metas Diárias Travadas</strong></td><td>Seg/Ter/Qui: 2.425 kcal (300g C) • Qua: 2.065 kcal (210g C) • Sex: até 3.000 kcal (410g C, escala pelo longão) • Sáb: até 2.855 kcal (385g C, escala pelo longão) • Dom: plano 1.925 kcal (teto 2.255 kcal) • 160g proteína/dia.</td></tr>
             <tr><td><strong>Suplementos Diários</strong></td><td>6 g de Creatina + UC-II (40 mg) no café; Vitamina D3 5.000 UI/K2 + Ômega-3 no almoço.</td></tr>
             <tr><td><strong>Hidratação</strong></td><td>3,2 a 3,5 L de água por dia (+ 500–650 ml/h e géis Z2+ nos longões).</td></tr>
           </tbody>
@@ -1328,7 +1343,7 @@ window.addEventListener("DOMContentLoaded", () => {
     if (appState.data) renderGymSection(appState.data);
     navigateTo("secMusculacao");
   });
-  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "activities"));
+  document.getElementById("quickRunBtn")?.addEventListener("click", () => navigateTo("secCorrida", "plan"));
   document.getElementById("refreshBtn").addEventListener("click", () => loadDashboardData({ force: true }));
   document.getElementById("submitPinBtn").addEventListener("click", () => {
     writeLS(KEYS.pin, document.getElementById("pinInput").value);
