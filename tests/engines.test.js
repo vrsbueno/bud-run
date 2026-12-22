@@ -14,6 +14,8 @@ import {
   buildWeeklyShoeRotation,
   computeBestSegmentsFromStreams,
   computeShoeAccumulatedKm,
+  estimateScheduledEventMetrics,
+  evaluateGoalViability,
   mergePersonalRecordsWithOverrides,
   normalizeAndEnrichRuns
 } from "../lib/runningEngine.js";
@@ -400,4 +402,29 @@ test("Premissas fixas travadas e soma das refeições igual ao cabeçalho em tod
   const raceHalf = buildSynchronizedProtocols({ todayISO: "2027-04-04", eventsData: [] });
   assert.equal(raceHalf.today.targets.rawKcal, 2630);
   assertMealSumMatchesTarget(raceHalf.today, "raceHalf");
+});
+
+test("Pacote 2 (G4 + M3): projeção 10 km dinâmica (25:20 + 5'14\"/km) e estimativa de rampa por tempo", () => {
+  const gv = evaluateGoalViability([]);
+  assert.doesNotMatch(gv.tenK.practicalNote, /25:02/);
+  assert.match(gv.tenK.practicalNote, /25:20/);
+  assert.match(gv.tenK.practicalNote, /5'14"\/km/);
+  assert.equal(gv.tenK.practicalWatchPace, "5'14\" /km");
+
+  const rampEv = {
+    name: "2k Aquec + 15' Rampa 200m + 3k Leve",
+    distance: 5000,
+    moving_time: 2934,
+    workout_doc: {
+      steps: [
+        { text: "Aquecimento", warmup: true, distance: 2000, duration: 814 },
+        { text: "Rampa (tiros de 200 metros)", duration: 900 },
+        { text: "Rodagem", distance: 3000, duration: 1220 }
+      ]
+    }
+  };
+  const est = estimateScheduledEventMetrics(rampEv);
+  assert.equal(est.hasTimedEstimate, true);
+  assert.equal(est.distanceKm, 7.5);
+  assert.equal(est.durationSec, 2934);
 });

@@ -484,6 +484,7 @@ function renderRunningSection(data) {
       <div class="tag-row" style="margin-bottom:6px;">
         <span class="tag-chip green">${esc(g.verdict)}</span>
         <span class="tag-chip">Projeção Riegel: ${esc(g.riegelProjection)}</span>
+        ${g.practicalWatchPace ? `<span class="tag-chip">Relógio (margem GPS): ${esc(g.practicalWatchPace)}</span>` : ""}
       </div>
       <p style="font-size:12px; color:#cbd5e1; line-height:1.45;">${esc(g.practicalNote)}</p>
       ${g.latestLongRunLabel ? `<div style="font-size:11px; color:var(--primary); margin-top:5px;">Último longão: ${esc(g.latestLongRunLabel)}</div>` : ""}
@@ -899,7 +900,7 @@ function renderHealthSection(data) {
         <table class="data-table">
           <thead><tr><th>Área</th><th>Diretriz do Protocolo</th></tr></thead>
           <tbody>
-            <tr><td><strong>Provas-Alvo</strong></td><td>Meia Maratona de SP (04/04/2027 • Sub 2h00 / &lt; 5'41"/km) e Desafio 28 Praias (24/04/2027 • Trail 28 km).</td></tr>
+            <tr><td><strong>Provas-Alvo</strong></td><td>Prova 10 km (31/12/2026 • Sub-53 / 5'14"/km no relógio), Meia Maratona de SP (04/04/2027 • Sub 2h00 / &lt; 5'41"/km) e Desafio 28 Praias (24/04/2027 • Trail 28 km).</td></tr>
             <tr><td><strong>Musculação (A-B-C-A-B)</strong></td><td>Seg/Qui (Série A), Ter/Sex (Série B — abdômen na sexta só sem longão no sábado) e Qua (Série C Pernas, sem corrida).</td></tr>
             <tr><td><strong>Corrida &amp; Proteção</strong></td><td>Esteira nos dias úteis com inclinação 0,5%–1,0% e rodízio de 7 tênis sem repetição na semana (foco em patela e tíbia).</td></tr>
             <tr><td><strong>Proteína &amp; Leite</strong></td><td>160 g/dia fixos (140g frango no almoço + 120g coxão mole no jantar + 30g Whey à noite) e 600 ml de leite semidesnatado nos dias úteis.</td></tr>

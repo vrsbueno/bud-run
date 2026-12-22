@@ -16,6 +16,7 @@ import {
   computeBestSegmentsFromStreams,
   computeIntensityAndEfficiency,
   computeShoeAccumulatedKm,
+  estimateScheduledEventMetrics,
   evaluateGoalViability,
   getCurrentPeriodizationPhase,
   mergePersonalRecordsWithOverrides,
@@ -205,15 +206,18 @@ export default async function handler(req, res) {
         if (m) warmupText = `Aquecimento: ${m[1]}`;
       }
       const dateISO = (ev.start_date_local || "").split("T")[0];
+      const est = estimateScheduledEventMetrics(ev);
+      const distKm = est.distanceKm > 0 ? est.distanceKm : (ev.distance ? +(ev.distance / 1000).toFixed(1) : 0);
+      const durSec = est.durationSec > 0 ? est.durationSec : (ev.moving_time ? Number(ev.moving_time) : 0);
       return {
         dateISO,
         dateBR: formatDM(dateISO),
         name: ev.name || "Treino Agendado",
         description: ev.description ? ev.description.replace(/\n+/g, " • ") : "Consulte os detalhes do treino.",
         warmup: warmupText,
-        distance: ev.distance ? `${(ev.distance / 1000).toFixed(1).replace(".", ",")} km` : "-",
-        distanceKm: ev.distance ? +(ev.distance / 1000).toFixed(1) : 0,
-        duration: ev.moving_time ? `${Math.round(ev.moving_time / 60)} min` : "-"
+        distance: distKm > 0 ? `${distKm.toFixed(1).replace(".", ",")} km${est.hasTimedEstimate ? " (est.)" : ""}` : "-",
+        distanceKm: distKm,
+        duration: durSec > 0 ? `${Math.round(durSec / 60)} min` : "-"
       };
     };
 
@@ -451,12 +455,14 @@ export default async function handler(req, res) {
       .map((e) => {
         const dateISO = String(e.start_date_local).split("T")[0];
         const dowIdx = new Date(`${dateISO}T12:00:00Z`).getUTCDay();
+        const est = estimateScheduledEventMetrics(e);
         return {
           dateISO,
           dateBR: formatDM(dateISO),
           dayShort: dayShortNames[dowIdx] || "",
           name: e.name || "Treino",
-          distKm: e.distance ? +(e.distance / 1000).toFixed(1) : 0,
+          distKm: est.distanceKm,
+          hasTimedEstimate: est.hasTimedEstimate,
           description: e.description ? String(e.description).replace(/\n+/g, " • ") : ""
         };
       })
