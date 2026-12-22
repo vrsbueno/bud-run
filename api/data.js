@@ -28,6 +28,10 @@ import {
   matchPlanWeeksWithRuns
 } from "../lib/planCalendar.js";
 import {
+  computeSeasonSummary,
+  mapPersonalRecordsToActivities
+} from "../lib/seasonSummary.js";
+import {
   fetchCheckins,
   fetchPersonalRecords,
   fetchScannedRunIds,
@@ -488,6 +492,12 @@ export default async function handler(req, res) {
     }
 
     const todayPersonalRecords = extractTodayPersonalRecords(personalRecords, todayStr);
+    const prMatchResult = mapPersonalRecordsToActivities(personalRecords, recentActivities);
+    for (const act of recentActivities) {
+      const badges = prMatchResult.byActivityId[String(act.id)];
+      if (badges && badges.length > 0) act.prBadges = badges;
+    }
+    const seasonSummary = computeSeasonSummary(enrichedRuns, brt.year, todayStr);
 
     // Planilha de Treinos: SOMENTE eventos reais do Intervals.icu (liveEvents), semana a semana Seg-Dom
     const dayShortNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -585,6 +595,7 @@ export default async function handler(req, res) {
       todayPersonalRecords,
       trainingPlanWeeks,
       planCalendarMonths,
+      seasonSummary,
       activitiesTotalCount: recentActivities.length,
       recentActivities
     });

@@ -492,3 +492,27 @@ table.activities-table th, table.activities-table td { white-space: nowrap; vert
 @media (max-width: 720px) {
   .plan-view-toggle { display: none; }
 }
+
+/* Pacote D: Resumo da Temporada (Heatmap) + Troféu de RP na Tabela de Atividades */
+.pr-trophy-pill { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; color: var(--gold); background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.42); white-space: nowrap; }
+.season-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.season-kpi { padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(51, 65, 85, 0.7); }
+.season-kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+.season-kpi-val { font-size: 17px; font-weight: 800; color: var(--primary); margin: 3px 0 2px; }
+.season-kpi-sub { font-size: 10.5px; color: #cbd5e1; }
+.season-heatmap-wrap { padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(51, 65, 85, 0.65); overflow-x: auto; }
+.season-heatmap-months { display: grid; grid-template-columns: repeat(12, 1fr); font-size: 10px; color: var(--muted); font-weight: 700; margin-bottom: 5px; min-width: 580px; }
+.season-heatmap-grid { display: flex; gap: 3px; min-width: 580px; }
+.season-heatmap-col { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.hm-cell { display: inline-block; width: 100%; min-width: 8px; aspect-ratio: 1 / 1; border-radius: 2px; }
+.hm-cell.lvl--1 { background: transparent; }
+.hm-cell.lvl-0 { background: rgba(51, 65, 85, 0.35); }
+.hm-cell.lvl-1 { background: rgba(16, 185, 129, 0.28); }
+.hm-cell.lvl-2 { background: rgba(16, 185, 129, 0.52); }
+.hm-cell.lvl-3 { background: rgba(16, 185, 129, 0.78); }
+.hm-cell.lvl-4 { background: #10b981; box-shadow: 0 0 4px rgba(16, 185, 129, 0.55); }
+.season-heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 8px; font-size: 10px; color: var(--muted); }
+.season-heatmap-legend .hm-cell { width: 10px; height: 10px; aspect-ratio: auto; }
+@media (max-width: 720px) {
+  .season-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

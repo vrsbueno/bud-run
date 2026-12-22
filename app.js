@@ -642,11 +642,12 @@ function renderRunningSection(data) {
       const shoeCell = isLocked
         ? `<span>${esc(selectedShoe)}</span>`
         : `<span>${esc(selectedShoe)}</span><button type="button" class="edit-inline-btn edit-shoe-btn" data-act-id="${esc(a.id)}" title="Alterar tênis usado">✏️</button>`;
+      const prBadgesHtml = (a.prBadges || []).map((b) => `<span class="pr-trophy-pill" title="Recorde Pessoal (${esc(b.surface)}): ${esc(b.time)}">🏆 RP ${esc(b.dist)}</span>`).join("");
       return `
         <tr>
           <td><span class="badge-week ${a.weekGroup === "Semana Atual" ? "badge-current" : "badge-last"}">${esc(a.weekGroupShort || a.weekGroup)}</span></td>
           <td>${esc(a.date)}</td>
-          <td><strong>${esc(a.name)}</strong><span class="surface-pill">${esc(a.surface)}</span></td>
+          <td><strong>${esc(a.name)}</strong><span class="surface-pill">${esc(a.surface)}</span>${prBadgesHtml}</td>
           <td>${esc(a.duration)}</td>
           <td>${esc(a.distance)}</td>
           <td>${shoeCell}</td>
@@ -755,6 +756,83 @@ function renderRunningSection(data) {
     <thead><tr><th>Zona</th><th>Ritmo</th><th>Velocidade (Esteira)</th><th>FC</th><th>Objetivo</th></tr></thead>
     <tbody>${zones.map((z) => `<tr><td><strong>${esc(z.zone)} • ${esc(z.name)}</strong></td><td>${esc(z.paceRange)}</td><td><strong>${esc(formatZoneSpeedRange(z))}</strong></td><td>${esc(z.hrRange)}</td><td>${esc(z.purpose)}</td></tr>`).join("")}</tbody>
   `;
+
+  // Resumo da Temporada (bloco recolhido em Volume Semanal & Zonas — Pacote D)
+  const season = data.seasonSummary;
+  const seasonBox = document.getElementById("seasonSummaryBox");
+  const seasonTitle = document.getElementById("seasonSummaryTitle");
+  if (season && seasonBox) {
+    if (seasonTitle) {
+      seasonTitle.textContent = `🗓️ Resumo da Temporada ${season.year} (${fmtDec(season.totalKm)} km • ${season.runsCount} corridas • Heatmap)`;
+    }
+    const kmMap = season.dailyKmMap || {};
+    const jan1 = `${season.year}-01-01`;
+    const dec31 = `${season.year}-12-31`;
+    const jan1Dow = new Date(`${jan1}T12:00:00Z`).getUTCDay();
+    const startOffset = jan1Dow === 0 ? -6 : 1 - jan1Dow;
+    let cur = addDaysISO(jan1, startOffset);
+    const weeksCols = [];
+    let guard = 0;
+    while (cur <= dec31 && guard < 56) {
+      const col = [];
+      for (let d = 0; d < 7; d++) {
+        const inYear = cur.startsWith(`${season.year}-`);
+        const km = inYear ? Number(kmMap[cur] || 0) : 0;
+        const lvl = !inYear ? -1 : (km <= 0 ? 0 : (km < 5 ? 1 : (km < 10 ? 2 : (km < 15 ? 3 : 4))));
+        const tip = inYear
+          ? `${formatDMY(cur)} • ${km > 0 ? `${fmtDec(km, 2)} km` : "Descanso"}`
+          : "";
+        col.push({ dateISO: cur, lvl, tip });
+        cur = addDaysISO(cur, 1);
+      }
+      weeksCols.push(col);
+      guard++;
+    }
+    const monthLabels = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    const streakTxt = season.activeWeekStreak
+      ? `${season.activeWeekStreak.current} sem atual (recorde: ${season.activeWeekStreak.longest} sem)`
+      : "-";
+
+    seasonBox.innerHTML = `
+      <div class="season-kpi-grid">
+        <div class="season-kpi">
+          <div class="season-kpi-label">Km em ${season.year}</div>
+          <div class="season-kpi-val">${fmtDec(season.totalKm)} km</div>
+          <div class="season-kpi-sub">${season.runsCount} corridas • ${season.activeDaysCount} dias ativos</div>
+        </div>
+        <div class="season-kpi">
+          <div class="season-kpi-label">Maior Semana</div>
+          <div class="season-kpi-val">${season.bestWeek ? `${fmtDec(season.bestWeek.km)} km` : "-"}</div>
+          <div class="season-kpi-sub">${season.bestWeek ? `${esc(season.bestWeek.label)} (${season.bestWeek.runsCount} treinos)` : "-"}</div>
+        </div>
+        <div class="season-kpi">
+          <div class="season-kpi-label">Corrida Mais Longa</div>
+          <div class="season-kpi-val">${season.longestRun ? `${fmtDec(season.longestRun.distKm, 2)} km` : "-"}</div>
+          <div class="season-kpi-sub">${season.longestRun ? `${esc(season.longestRun.dateBR)} • ${esc(season.longestRun.pace)}` : "-"}</div>
+        </div>
+        <div class="season-kpi">
+          <div class="season-kpi-label">Semanas Ativas Seguidas</div>
+          <div class="season-kpi-val">${season.activeWeekStreak?.longest || 0} sem</div>
+          <div class="season-kpi-sub">${esc(streakTxt)}</div>
+        </div>
+      </div>
+      <div class="season-heatmap-wrap">
+        <div class="season-heatmap-months">${monthLabels.map((m) => `<span>${m}</span>`).join("")}</div>
+        <div class="season-heatmap-grid">
+          ${weeksCols.map((col) => `<div class="season-heatmap-col">${col.map((cell) => `<span class="hm-cell lvl-${cell.lvl}"${cell.tip ? ` title="${esc(cell.tip)}"` : ""}></span>`).join("")}</div>`).join("")}
+        </div>
+        <div class="season-heatmap-legend">
+          <span>Menos</span>
+          <span class="hm-cell lvl-0"></span>
+          <span class="hm-cell lvl-1" title="< 5 km"></span>
+          <span class="hm-cell lvl-2" title="5–10 km"></span>
+          <span class="hm-cell lvl-3" title="10–15 km"></span>
+          <span class="hm-cell lvl-4" title=">= 15 km"></span>
+          <span>Mais (≥ 15 km)</span>
+        </div>
+      </div>
+    `;
+  }
 
   // Planilha de Treinos Viva (planejado x realizado + alternador Lista Semanal | Grade do Mês)
   const planWeeks = data.trainingPlanWeeks || [];
