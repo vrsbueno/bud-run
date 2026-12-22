@@ -168,8 +168,14 @@ export default async function handler(req, res) {
     });
 
     const SHORT_MONTHS = ["", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-    const monthsHistory = [];
-    for (let offset = 6; offset >= 0; offset--) {
+    const runDatesSorted = enrichedRuns.map((r) => r.date).filter(Boolean).sort();
+    const earliestRunYM = runDatesSorted.length > 0 ? runDatesSorted[0].slice(0, 7) : `${curYearNum}-${String(curMonthNum).padStart(2, "0")}`;
+    const [eY, eM] = earliestRunYM.split("-").map(Number);
+    const totalMonthsBack = Math.max(5, (curYearNum - eY) * 12 + (curMonthNum - eM));
+    // Alinha o histórico total em múltiplos de 6 meses para navegação limpa de 6 em 6 meses até o 1º treino
+    const alignedTotalMonths = Math.max(6, Math.ceil((totalMonthsBack + 1) / 6) * 6);
+
+    const buildMonthEntry = (offset) => {
       let m = curMonthNum - offset;
       let y = curYearNum;
       while (m <= 0) {
@@ -188,15 +194,22 @@ export default async function handler(req, res) {
           ) / 10
         : 0;
 
-      monthsHistory.push({
+      return {
+        yearMonth: `${y}-${String(m).padStart(2, "0")}`,
         month: isPartial ? `${SHORT_MONTHS[m]}/${y.toString().slice(-2)} (Parcial)` : `${SHORT_MONTHS[m]}/${y.toString().slice(-2)}`,
-        km: `${rawKm.toFixed(1)} km`,
+        km: `${rawKm.toFixed(1).replace(".", ",")} km`,
         rawKm,
         plannedRemainingKm,
         count,
         isPartial
-      });
+      };
+    };
+
+    const monthlyHistoryAll = [];
+    for (let offset = alignedTotalMonths - 1; offset >= 0; offset--) {
+      monthlyHistoryAll.push(buildMonthEntry(offset));
     }
+    const monthsHistory = monthlyHistoryAll.slice(-6);
 
     // Treino de hoje e próximo treino agendado
     const parseWorkoutObj = (ev) => {
@@ -581,6 +594,8 @@ export default async function handler(req, res) {
         progressionComparisons: progression.comparisons
       },
       sixMonthsHistory: monthsHistory,
+      monthlyHistoryAll,
+      earliestRunMonth: earliestRunYM,
       charts: {
         pmc90d: pmcCalibrated.series90d,
         pmcRaw90d: pmcRaw.series90d,

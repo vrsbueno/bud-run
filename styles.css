@@ -516,3 +516,12 @@ table.activities-table th, table.activities-table td { white-space: nowrap; vert
 @media (max-width: 720px) {
   .season-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Ajuste final Tabela de Atividades + Navegação 6 meses no Volume Mensal */
+.surface-pill.is-street { background: rgba(192, 38, 211, 0.2); border-color: rgba(217, 70, 239, 0.55); color: #f0abfc; }
+.surface-pill.is-treadmill { background: rgba(100, 116, 139, 0.16); border-color: rgba(148, 163, 184, 0.3); color: #cbd5e1; }
+.badge-prev-week { background: rgba(245, 222, 179, 0.14); color: #efe0c2; border: 1px solid rgba(245, 222, 179, 0.36); }
+.monthly-nav-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.monthly-nav-btns { display: inline-flex; gap: 6px; }
+.monthly-nav-btns .btn-secondary { padding: 4px 10px; font-size: 11px; }
+.monthly-nav-btns .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }

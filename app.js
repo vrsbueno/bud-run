@@ -78,7 +78,9 @@ let appState = {
   protoPreset: "today",
   gymSeries: getDefaultGymSeries(),
   planView: "list",
-  activitiesPage: 1
+  activitiesPage: 1,
+  activitiesOnlyPRs: false,
+  monthlyHistoryPage: 0
 };
 
 function readLS(key, fallback) {
@@ -594,8 +596,11 @@ function renderRunningSection(data) {
     `;
   }).join("");
 
-  // Tabela de Atividades completa e paginada (30 por página, ordem mais recente -> mais antiga)
-  const acts = data.recentActivities || [];
+  // Tabela de Atividades completa e paginada (30 por página, ordem mais recente -> mais antiga + filtro Ver RPs)
+  const allActs = data.recentActivities || [];
+  const acts = appState.activitiesOnlyPRs
+    ? allActs.filter((a) => Array.isArray(a.prBadges) && a.prBadges.length > 0)
+    : allActs;
   const shoeNames = (data.shoeCatalogWithWear || []).map((s) => s.name);
   const overrides = readLS(KEYS.shoeOverrides, {});
   const lockCutoffISO = data.shoeSnapshotDateISO || "2026-12-13";
@@ -604,7 +609,15 @@ function renderRunningSection(data) {
 
   const totalBadgeEl = document.getElementById("activitiesTotalBadge");
   if (totalBadgeEl) {
-    totalBadgeEl.textContent = `${pageData.totalItems} ${pageData.totalItems === 1 ? "atividade" : "atividades"}`;
+    if (appState.activitiesOnlyPRs) {
+      totalBadgeEl.textContent = `${pageData.totalItems} ${pageData.totalItems === 1 ? "atividade com RP" : "atividades com RP"}`;
+    } else {
+      totalBadgeEl.textContent = `${pageData.totalItems} ${pageData.totalItems === 1 ? "atividade" : "atividades"}`;
+    }
+  }
+  const prFilterBtn = document.getElementById("activitiesFilterPrBtn");
+  if (prFilterBtn) {
+    prFilterBtn.classList.toggle("active", appState.activitiesOnlyPRs);
   }
 
   const renderPaginationControls = (containerId) => {
@@ -643,11 +656,15 @@ function renderRunningSection(data) {
         ? `<span>${esc(selectedShoe)}</span>`
         : `<span>${esc(selectedShoe)}</span><button type="button" class="edit-inline-btn edit-shoe-btn" data-act-id="${esc(a.id)}" title="Alterar tênis usado">✏️</button>`;
       const prBadgesHtml = (a.prBadges || []).map((b) => `<span class="pr-trophy-pill" title="Recorde Pessoal (${esc(b.surface)}): ${esc(b.time)}">🏆 RP ${esc(b.dist)}</span>`).join("");
+      const weekCls = a.weekGroup === "Semana Atual"
+        ? "badge-current"
+        : (a.weekGroup === "Semana Passada" ? "badge-prev-week" : "badge-last");
+      const surfaceCls = /esteira/i.test(a.surface || "") ? "is-treadmill" : "is-street";
       return `
         <tr>
-          <td><span class="badge-week ${a.weekGroup === "Semana Atual" ? "badge-current" : "badge-last"}">${esc(a.weekGroupShort || a.weekGroup)}</span></td>
+          <td><span class="badge-week ${weekCls}">${esc(a.weekGroupShort || a.weekGroup)}</span></td>
           <td>${esc(a.date)}</td>
-          <td><strong>${esc(a.name)}</strong><span class="surface-pill">${esc(a.surface)}</span>${prBadgesHtml}</td>
+          <td><strong>${esc(a.name)}</strong><span class="surface-pill ${surfaceCls}">${esc(a.surface)}</span>${prBadgesHtml}</td>
           <td>${esc(a.duration)}</td>
           <td>${esc(a.distance)}</td>
           <td>${shoeCell}</td>
@@ -734,18 +751,37 @@ function renderRunningSection(data) {
   renderMonthBox("curr", data.volumeStats?.currentMonth);
   renderMonthBox("next", data.volumeStats?.nextMonth);
 
-  // Histórico mensal com escala comum + mês atual parcial
-  const hist = data.sixMonthsHistory || [];
-  const maxMonthKm = Math.max(100, ...hist.map((h) => h.rawKm || 0));
+  // Histórico mensal com escala comum + navegação de 6 em 6 meses até o 1º registro
+  const allMonths = Array.isArray(data.monthlyHistoryAll) && data.monthlyHistoryAll.length > 0
+    ? data.monthlyHistoryAll
+    : (data.sixMonthsHistory || []);
+  const totalPagesMonths = Math.max(1, Math.ceil(allMonths.length / 6));
+  appState.monthlyHistoryPage = Math.max(0, Math.min(totalPagesMonths - 1, appState.monthlyHistoryPage));
+  const endIdx = Math.max(0, allMonths.length - appState.monthlyHistoryPage * 6);
+  const startIdx = Math.max(0, endIdx - 6);
+  const hist = allMonths.slice(startIdx, endIdx);
+
+  const mTitleEl = document.getElementById("monthlyHistoryTitle");
+  if (mTitleEl && hist.length > 0) {
+    const firstLbl = hist[0].month.replace(" (Parcial)", "");
+    const lastLbl = hist[hist.length - 1].month.replace(" (Parcial)", "");
+    mTitleEl.textContent = `📊 Volume Mensal (${firstLbl} – ${lastLbl})`;
+  }
+  const mPrevBtn = document.getElementById("monthlyPrevBtn");
+  const mNextBtn = document.getElementById("monthlyNextBtn");
+  if (mPrevBtn) mPrevBtn.disabled = appState.monthlyHistoryPage >= totalPagesMonths - 1;
+  if (mNextBtn) mNextBtn.disabled = appState.monthlyHistoryPage <= 0;
+
+  const maxMonthKm = Math.max(100, ...allMonths.map((h) => h.rawKm || 0));
   document.getElementById("sixMonthsGrid").innerHTML = hist.map((h) => {
-    const pct = Math.max(6, Math.min(100, Math.round(((h.rawKm || 0) / maxMonthKm) * 100)));
-    const isPeak = (h.rawKm || 0) >= maxMonthKm * 0.9;
+    const pct = (h.rawKm || 0) > 0 ? Math.max(6, Math.min(100, Math.round(((h.rawKm || 0) / maxMonthKm) * 100))) : 2;
+    const isPeak = (h.rawKm || 0) > 0 && (h.rawKm || 0) >= maxMonthKm * 0.9;
     return `
       <div class="history-item${h.isPartial ? " is-partial" : ""}">
         <div class="history-bar-wrap"><div class="history-bar-fill${isPeak ? " is-peak" : ""}" style="height:${pct}%;"></div></div>
         <div style="font-size:11px;font-weight:700;color:var(--muted);">${esc(h.month)}</div>
         <div style="font-size:14px;font-weight:800;color:var(--primary);">${esc(h.km)}</div>
-        <div style="font-size:10px;color:var(--muted);">${h.count} treinos${h.isPartial && h.plannedRemainingKm > 0 ? ` (+${fmtDec(h.plannedRemainingKm)} km plan.)` : ""}</div>
+        <div style="font-size:10px;color:var(--muted);">${h.count} ${h.count === 1 ? "treino" : "treinos"}${h.isPartial && h.plannedRemainingKm > 0 ? ` (+${fmtDec(h.plannedRemainingKm)} km plan.)` : ""}</div>
       </div>
     `;
   }).join("");
@@ -1871,6 +1907,25 @@ window.addEventListener("DOMContentLoaded", () => {
       appState.planView = b.getAttribute("data-planview") || "list";
       if (appState.data) renderRunningSection(appState.data);
     });
+  });
+
+  // Filtro "Ver RPs" na Tabela de Atividades (volta para página 1 ao ligar/desligar)
+  document.getElementById("activitiesFilterPrBtn")?.addEventListener("click", () => {
+    appState.activitiesOnlyPRs = !appState.activitiesOnlyPRs;
+    appState.activitiesPage = 1;
+    if (appState.data) renderRunningSection(appState.data);
+  });
+
+  // Navegação 6 em 6 meses no card Volume Mensal
+  document.getElementById("monthlyPrevBtn")?.addEventListener("click", () => {
+    appState.monthlyHistoryPage += 1;
+    if (appState.data) renderRunningSection(appState.data);
+  });
+  document.getElementById("monthlyNextBtn")?.addEventListener("click", () => {
+    if (appState.monthlyHistoryPage > 0) {
+      appState.monthlyHistoryPage -= 1;
+      if (appState.data) renderRunningSection(appState.data);
+    }
   });
 
   // Navegação Sidebar Desktop & Mobile (Corrida apenas abre/fecha o submenu)
